@@ -131,6 +131,8 @@ function setClock(iso, cb) {
 http.createServer((req, res) => {
   const origin = req.headers.origin || '*';
   res.setHeader('Access-Control-Allow-Origin', origin);
+  console.log(new Date().toLocaleTimeString(), req.method, req.url, 'from', req.headers.origin || 'direct');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Allow-Private-Network', 'true');
   res.setHeader('Vary', 'Origin');
@@ -147,6 +149,9 @@ http.createServer((req, res) => {
     return;
   }
   send(404, { error: 'Not found' });
+}).on('error', e => {
+  console.log('Cannot start: ' + e.message + (e.code === 'EADDRINUSE' ? ' (another helper is already running on port ' + PORT + ')' : ''));
+  process.exit(1);
 }).listen(PORT, '127.0.0.1', () => {
   console.log('TimeSync helper on http://127.0.0.1:' + PORT);
   try {
@@ -256,6 +261,9 @@ http.createServer((req, res) => {
   $('bBle').onclick = async function () {
     if (!navigator.bluetooth) return say('stBle', 'Web Bluetooth needs Chrome or Edge on Android or Windows, over HTTPS or localhost.', 'er');
     try {
+      if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) {
+        return say('stBle', 'No Bluetooth adapter is available or Bluetooth is off. Turn it on (on Android also turn on Location and allow Nearby devices for Chrome), then try again.', 'er');
+      }
       say('stBle', 'Choose a device…');
       bleDev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['current_time'] });
       bleDev.addEventListener('gattserverdisconnected', function () { bleChar = null; $('bBleSend').disabled = true; say('stBle', 'Disconnected from ' + (bleDev.name || 'device')); log('BLE disconnected'); });
@@ -266,7 +274,12 @@ http.createServer((req, res) => {
       say('stBle', 'Paired with ' + (bleDev.name || 'device'), 'ok'); log('BLE paired: ' + (bleDev.name || bleDev.id), 'ok');
     } catch (e) {
       bleChar = null;
-      say('stBle', e.name === 'NotFoundError' && /Service/i.test(e.message) ? 'This device has no Current Time service.' : (e.message || 'Pairing failed.'), 'er');
+      var msg = e.message || 'Pairing failed.';
+      if (/cancel/i.test(msg)) msg = 'No device was chosen. If the list was empty, put the device in pairing mode, disconnect it from its own phone app, and make sure it supports Bluetooth LE (not classic only).';
+      else if (/Service/i.test(msg)) msg = 'This device connected but has no Current Time service (0x1805), so it cannot receive the time this way.';
+      else if (e.name === 'SecurityError' || e.name === 'NotAllowedError') msg = 'Bluetooth permission was denied. Allow Bluetooth and Nearby devices for this browser and site, then retry.';
+      else if (e.name === 'NetworkError') msg = 'Could not connect to the device. Move closer, wake it, and try again.';
+      say('stBle', msg, 'er');
       log('BLE: ' + e.message, 'er');
     }
   };
@@ -288,12 +301,17 @@ http.createServer((req, res) => {
   $('bWin').onclick = async function () {
     if (!synced && !(await sync())) return say('stWin', 'Sync network time first.', 'er');
     try {
+      try { await fetchTimeout(base() + '/ping', 3000); }
+      catch (e) {
+        var m = 'Cannot reach the helper at ' + base() + '. Start it as administrator on this PC (node timesync-helper.js), use this page on that same PC, and allow Local network access for this site if the browser asked.';
+        say('stWin', m, 'er'); log('Helper unreachable (' + e.name + ')', 'er'); return;
+      }
       var r = await fetch(base() + '/settime', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ iso: new Date(now()).toISOString() }) });
       var j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Failed');
       say('stWin', 'Windows clock updated', 'ok'); log('SetSystemTime done', 'ok');
     } catch (e) {
-      say('stWin', 'Helper not reachable or not elevated: ' + e.message, 'er'); log('Helper: ' + e.message, 'er');
+      say('stWin', 'Helper replied with an error: ' + e.message + (/administrator/i.test(e.message) ? '' : ' (restart the helper as administrator if this is a permission error)'), 'er'); log('Helper: ' + e.message, 'er');
     }
   };
   $('bHelp').onclick = function () {
