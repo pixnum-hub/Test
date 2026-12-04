@@ -72,6 +72,21 @@ footer{width:100%;padding:16px;border-top:1px solid var(--bd);color:var(--mu);fo
   <section class="card" aria-label="Bluetooth">
     <h2>Bluetooth devices</h2>
     <p class="sub">Writes the Current Time characteristic (0x2A2B) using the native Android or Windows Bluetooth LE stack through Web Bluetooth.</p>
+    <details style="width:100%">
+      <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center">Device without Current Time service</summary>
+      <div class="row" style="flex-direction:column;margin-top:4px">
+        <input id="uSvc" placeholder="Service UUID, e.g. 6e400001-b5a3-f393-e0a9-e50e24dcca9e" autocomplete="off" aria-label="Service UUID">
+        <input id="uChr" placeholder="Writable characteristic UUID" autocomplete="off" aria-label="Characteristic UUID">
+        <select id="uFmt" aria-label="Time format" style="width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:inherit;font:inherit;text-align:center">
+          <option value="cts">Current Time layout (10 bytes)</option>
+          <option value="dt">Date Time layout (7 bytes)</option>
+          <option value="u32">Unix seconds (uint32, little-endian)</option>
+          <option value="u64">Unix milliseconds (uint64, little-endian)</option>
+          <option value="iso">ISO 8601 text (UTF-8)</option>
+        </select>
+        <span class="sub">Use the UUIDs from your device's firmware or documentation. Leave both blank for the standard service.</span>
+      </div>
+    </details>
     <div class="row">
       <button id="bBle">Pair device</button>
       <button class="p" id="bBleSend" disabled>Send time</button>
@@ -260,6 +275,23 @@ http.createServer((req, res) => {
     b.setUint8(9, 1);
     return b.buffer;
   }
+  function uuid(s) {
+    s = String(s || '').trim().toLowerCase();
+    if (!s) return null;
+    return /^(0x)?[0-9a-f]{4}$/.test(s) ? parseInt(s.replace('0x', ''), 16) : s;
+  }
+  function payload() {
+    var f = $('uFmt').value, t = now(), d = new Date(t), b;
+    if (f === 'u32') { b = new DataView(new ArrayBuffer(4)); b.setUint32(0, Math.floor(t / 1000), true); return b.buffer; }
+    if (f === 'u64') { b = new DataView(new ArrayBuffer(8)); b.setBigUint64(0, BigInt(Math.round(t)), true); return b.buffer; }
+    if (f === 'iso') return new TextEncoder().encode(d.toISOString()).buffer;
+    if (f === 'dt') {
+      b = new DataView(new ArrayBuffer(7)); b.setUint16(0, d.getFullYear(), true);
+      b.setUint8(2, d.getMonth() + 1); b.setUint8(3, d.getDate()); b.setUint8(4, d.getHours()); b.setUint8(5, d.getMinutes()); b.setUint8(6, d.getSeconds());
+      return b.buffer;
+    }
+    return ctsBytes();
+  }
   $('bBle').onclick = async function () {
     if (!navigator.bluetooth) return say('stBle', 'Web Bluetooth needs Chrome or Edge on Android or Windows, over HTTPS or localhost.', 'er');
     try {
@@ -267,7 +299,9 @@ http.createServer((req, res) => {
         return say('stBle', 'No Bluetooth adapter is available or Bluetooth is off. Turn it on (on Android also turn on Location and allow Nearby devices for Chrome), then try again.', 'er');
       }
       say('stBle', 'Choose a device…');
-      bleDev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['current_time'] });
+      var cs = uuid($('uSvc').value), opt = ['current_time'];
+      if (cs) opt.push(cs);
+      bleDev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: opt });
       bleDev.addEventListener('gattserverdisconnected', function () { bleChar = null; $('bBleSend').disabled = true; say('stBle', 'Disconnected from ' + (bleDev.name || 'device')); log('BLE disconnected'); });
       var srv = null;
       for (var a = 1; a <= 3 && !srv; a++) {
@@ -279,15 +313,17 @@ http.createServer((req, res) => {
           await new Promise(function (r) { setTimeout(r, 1500 * a); });
         }
       }
-      var svc = await srv.getPrimaryService('current_time');
-      bleChar = await svc.getCharacteristic('current_time');
+      var cc = uuid($('uChr').value), svc;
+      try { var all = await srv.getPrimaryServices(); log('Services visible: ' + (all.map(function (s) { return s.uuid; }).join(', ') || 'none')); } catch (x) {}
+      if (cs && cc) { svc = await srv.getPrimaryService(cs); bleChar = await svc.getCharacteristic(cc); }
+      else { svc = await srv.getPrimaryService('current_time'); bleChar = await svc.getCharacteristic('current_time'); }
       $('bBleSend').disabled = false;
       say('stBle', 'Paired with ' + (bleDev.name || 'device'), 'ok'); log('BLE paired: ' + (bleDev.name || bleDev.id), 'ok');
     } catch (e) {
       bleChar = null;
       var msg = e.message || 'Pairing failed.';
       if (/cancel/i.test(msg)) msg = 'No device was chosen. If the list was empty, put the device in pairing mode, disconnect it from its own phone app, and make sure it supports Bluetooth LE (not classic only).';
-      else if (/Service/i.test(msg)) msg = 'This device connected but has no Current Time service (0x1805), so it cannot receive the time this way.';
+      else if (/Service/i.test(msg)) msg = 'The device connected but does not offer that service. It has no Current Time service (0x1805) unless you entered its own service and characteristic IDs under "Device without Current Time service".';
       else if (e.name === 'SecurityError' || e.name === 'NotAllowedError') msg = 'Bluetooth permission was denied. Allow Bluetooth and Nearby devices for this browser and site, then retry.';
       else if (e.name === 'NetworkError') msg = 'Could not connect after 3 attempts. Disconnect the device from any phone or app that holds it, remove it from your system Bluetooth list, wake it, keep it within a metre, then pair again.';
       say('stBle', msg, 'er');
@@ -297,8 +333,10 @@ http.createServer((req, res) => {
   async function sendBle(quiet) {
     if (!bleChar) return;
     try {
-      var buf = ctsBytes();
-      if (bleChar.writeValueWithResponse) await bleChar.writeValueWithResponse(buf); else await bleChar.writeValue(buf);
+      var buf = payload(), pr = bleChar.properties;
+      if (!pr.write && pr.writeWithoutResponse && bleChar.writeValueWithoutResponse) await bleChar.writeValueWithoutResponse(buf);
+      else if (bleChar.writeValueWithResponse) await bleChar.writeValueWithResponse(buf);
+      else await bleChar.writeValue(buf);
       if (!quiet) say('stBle', 'Time sent to ' + (bleDev.name || 'device'), 'ok');
       log('BLE time written', 'ok');
     } catch (e) { say('stBle', 'Write failed: ' + e.message, 'er'); log('BLE write: ' + e.message, 'er'); }
