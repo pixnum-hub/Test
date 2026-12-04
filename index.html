@@ -307,17 +307,23 @@ http.createServer((req, res) => {
 
   /* ---------- Windows helper ---------- */
   function base() { return $('hUrl').value.trim().replace(/\/+$/, ''); }
+  // Public HTTPS pages (GitHub Pages) calling localhost: declare the target so Chrome's local-network check can prompt.
+  async function hfetch(path, init) {
+    init = init || {};
+    try { return await fetch(base() + path, Object.assign({ targetAddressSpace: 'loopback' }, init)); }
+    catch (e) { return fetch(base() + path, init); }
+  }
   $('hUrl').value = store('ts-helper') || $('hUrl').value;
   $('hUrl').onchange = function () { store('ts-helper', $('hUrl').value.trim()); };
   $('bWin').onclick = async function () {
     if (!synced && !(await sync())) return say('stWin', 'Sync network time first.', 'er');
     try {
-      try { await fetchTimeout(base() + '/ping', 3000); }
+      try { await hfetch('/ping', { cache: 'no-store' }); }
       catch (e) {
         var m = 'Cannot reach the helper at ' + base() + '. Start it as administrator on this PC (node timesync-helper.js), use this page on that same PC, and allow Local network access for this site if the browser asked.';
         say('stWin', m, 'er'); log('Helper unreachable (' + e.name + ')', 'er'); return;
       }
-      var r = await fetch(base() + '/settime', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ iso: new Date(now()).toISOString() }) });
+      var r = await hfetch('/settime', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ iso: new Date(now()).toISOString() }) });
       var j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Failed');
       say('stWin', 'Windows clock updated', 'ok'); log('SetSystemTime done', 'ok');
