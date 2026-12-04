@@ -1,1615 +1,310 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
-<meta name="format-detection" content="telephone=no,date=no,email=no,address=no">
-<meta name="color-scheme" content="dark light">
-<script>try{var _t=localStorage.getItem('fn-theme');if(_t)document.documentElement.setAttribute('data-theme',_t)}catch(e){}try{if(typeof AbortSignal!=='undefined'&&!AbortSignal.timeout&&typeof AbortController!=='undefined'){AbortSignal.timeout=function(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal}}}catch(e){}</script>
-<title>FlyNav — Live Flight Tracker</title>
-<!-- Fully self-contained — no internet connection required -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TimeSync</title>
 <style>
-:root{
-  --bg:#0d1117;--sur:#161b22;--card:#1e242e;--bdr:#2a3140;
-  --acc:#3b82f6;--acc2:#60a5fa;--tx:#e6edf3;--mu:#7d8998;
-  --gr:#22c55e;--am:#f59e0b;--re:#ef4444;--rr:12px;
-  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
-  --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
-  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,sans-serif;
-  --mono:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,sans-serif;
-}
-[data-theme=light]{--bg:#f0f4f8;--sur:#fff;--card:#e8eef5;--bdr:#c8d4e0;--acc:#2563eb;--acc2:#3b82f6;--tx:#0f172a;--mu:#64748b}
-[data-theme=oled]{--bg:#000;--sur:#0a0a0a;--card:#111;--bdr:#1a1a1a;--acc:#3b82f6;--acc2:#60a5fa;--tx:#fff;--mu:#666}
-[data-theme=hc]{--bg:#000;--sur:#000;--card:#000;--bdr:#fff;--acc:#ff0;--acc2:#ff0;--tx:#fff;--mu:#ccc}
-*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100svh;width:100%;display:flex;flex-direction:column;align-items:center;-webkit-font-smoothing:antialiased}
-button,input,select{font:inherit;-webkit-appearance:none;appearance:none;border-radius:0;-webkit-user-select:none;user-select:none}
-input[type=text]{-webkit-user-select:auto;user-select:auto}
-button,.pill{touch-action:manipulation}
-@media(hover:hover)and(pointer:fine){
-  .pill:hover{border-color:var(--acc);color:var(--acc)}
-  .pill.active:hover,.pill:hover.active{background:var(--acc);color:#fff}
-  .theme-btn:hover{border-color:var(--acc);color:var(--acc)}
-  .fc:hover{border-color:var(--acc)}
-  .btn:hover{opacity:.85}
-  .tab-btn:hover{color:var(--tx)}
-}
-
-/* ── Header ── */
-header{width:100%;max-width:700px;padding:calc(10px + var(--sat)) calc(14px + var(--sar)) 8px calc(14px + var(--sal));display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:200;background:var(--bg);border-bottom:1px solid var(--bdr);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
-.logo{display:flex;align-items:center;gap:8px;min-width:0;flex-shrink:1}
-.logo-icon{width:32px;height:32px;min-width:32px;background:var(--acc);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
-.logo-words{min-width:0;overflow:hidden}
-.logo-text{font-size:1.25rem;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.logo-sub{font-size:.78rem;color:var(--mu);font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
-.themes{display:flex;flex-shrink:0;margin-left:auto}
-.theme-btn{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--bdr);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:border-color .15s,color .15s,transform .1s,background .15s;background:var(--sur);color:var(--acc);flex-shrink:0;-webkit-appearance:none;appearance:none}
-.theme-btn svg{width:22px;height:22px;display:block;pointer-events:none}
-.theme-btn:active{transform:scale(.88)}
-.theme-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-
-/* ── Tab nav ── */
-.tabs{width:100%;max-width:700px;display:flex;background:var(--sur);border-bottom:1px solid var(--bdr);position:sticky;top:calc(51px + var(--sat));z-index:190;overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab-btn{flex:1;min-width:70px;padding:10px 4px;background:none;border:none;border-bottom:2px solid transparent;font-size:1.1rem;font-weight:700;color:var(--mu);cursor:pointer;transition:color .15s,border-color .15s;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;touch-action:manipulation}
-.tab-btn.active{color:var(--acc);border-bottom-color:var(--acc)}
-.tab-btn:active{opacity:.7}
-
-/* ── Emergency banner ── */
-.emerg-banner{width:100%;max-width:700px;display:none;background:#7f1d1d;border:1.5px solid var(--re);border-radius:var(--rr);padding:10px 14px;margin-bottom:10px;cursor:pointer}
-.emerg-banner.show{display:block}
-.emerg-title{font-size:1.25rem;font-weight:700;color:#fca5a5;margin-bottom:4px}
-.emerg-list{font-size:.92rem;color:#fecaca;font-family:var(--mono);line-height:1.8}
-
-/* ── Main ── */
-main{width:100%;max-width:700px;padding:10px calc(14px + var(--sar)) calc(70px + var(--sab)) calc(14px + var(--sal));flex:1}
-
-/* ── View panels ── */
-.view{display:none}.view.active{display:block}
-
-/* ── Map ── */
-#mapWrap{width:100%;border-radius:var(--rr);overflow:hidden;border:1.5px solid var(--bdr);margin-bottom:10px;position:relative}
-#mapEl{height:420px;width:100%}
-@media(min-width:600px){#mapEl{height:520px}}
-/* Map filter bar */
-.map-filters{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
-.map-count{position:absolute;bottom:8px;left:8px;z-index:1000;background:rgba(0,0,0,.65);color:#fff;font-size:.78rem;font-family:var(--mono);padding:3px 8px;border-radius:6px;pointer-events:none}
-@keyframes acPulse{0%,100%{filter:drop-shadow(0 0 3px #ef4444) drop-shadow(0 1px 2px rgba(0,0,0,.4))}50%{filter:drop-shadow(0 0 8px #ef4444) drop-shadow(0 0 14px #fca5a5)}}
-.haiku-card{background:var(--card);border-radius:10px;padding:14px 16px;font-size:1rem;line-height:2;font-style:italic;color:var(--tx);border-left:3px solid var(--acc);letter-spacing:.01em}
-.haiku-card div{padding:1px 0}
-.turb-nil{background:rgba(34,197,94,.12);color:var(--gr);border:1px solid rgba(34,197,94,.3)}
-.turb-light{background:rgba(245,158,11,.12);color:var(--am);border:1px solid rgba(245,158,11,.3)}
-.turb-mod{background:rgba(249,115,22,.15);color:#f97316;border:1px solid rgba(249,115,22,.35)}
-.turb-sev{background:rgba(239,68,68,.15);color:var(--re);border:1px solid rgba(239,68,68,.35)}
-.turb-bar{height:6px;border-radius:3px;margin-top:4px;transition:width .4s ease}
-
-/* ── Pill row ── */
-.pills{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;margin-left:calc(-1*(14px + var(--sal)));padding-left:calc(14px + var(--sal));margin-right:calc(-1*(14px + var(--sar)));padding-right:calc(14px + var(--sar))}
-.pills::-webkit-scrollbar{display:none}
-@media(min-width:600px){.pills{flex-wrap:wrap;overflow-x:visible;margin-left:0;margin-right:0;padding-left:0;padding-right:0}}
-.pill{background:var(--card);border:1.5px solid var(--bdr);border-radius:20px;padding:7px 13px;height:38px;display:inline-flex;align-items:center;flex-shrink:0;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--mono);color:var(--mu);white-space:nowrap}
-.pill:active{transform:scale(.94);background:var(--acc);border-color:var(--acc);color:#fff}
-.pill.active{background:var(--acc);border-color:var(--acc);color:#fff}
-
-/* ── Search ── */
-.srow{display:flex;gap:6px;margin-bottom:8px;align-items:center}
-.swrap{flex:1;min-width:0;background:var(--sur);border:1.5px solid var(--bdr);border-radius:10px;padding:0 11px;height:44px;display:flex;align-items:center;gap:7px;transition:border-color .15s}
-.swrap:focus-within{border-color:var(--acc)}
-.swrap input{flex:1;min-width:0;background:none;border:none;outline:none;font-family:var(--mono);font-size:16px;color:var(--tx)}
-@media(min-width:420px){.swrap input{font-size:.85rem}}
-.swrap input::placeholder{color:var(--mu)}
-.sbtns{display:flex;gap:5px;flex-shrink:0}
-.smbtn{height:44px;width:44px;padding:0;display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:700}
-.btn{background:var(--acc);color:#fff;border:none;border-radius:9px;padding:0 14px;height:44px;min-width:44px;font-family:var(--font);font-size:.9rem;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
-.btn:active{transform:scale(.94);opacity:.8}
-.btn.ol{background:none;color:var(--acc);border:1.5px solid var(--acc)}
-
-/* ── Status & progress ── */
-.sbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;font-size:.88rem;color:var(--mu);gap:6px}
-.ldot{width:6px;height:6px;border-radius:50%;background:var(--gr);display:inline-block;margin-right:4px;flex-shrink:0;animation:pulse 2s infinite}
-.edot{width:6px;height:6px;border-radius:50%;background:var(--re);display:inline-block;margin-right:4px;flex-shrink:0}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-.pbar{height:2px;background:var(--bdr);border-radius:2px;margin-bottom:10px;overflow:hidden}
-.pfill{height:100%;background:var(--acc);border-radius:2px;width:100%}
-
-/* ── Stats dashboard ── */
-.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-@media(min-width:400px){.stats-grid{grid-template-columns:repeat(3,1fr)}}
-@media(min-width:560px){.stats-grid{grid-template-columns:repeat(5,1fr)}}
-.stat-card{background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rr);padding:12px 10px;text-align:center}
-.stat-val{font-size:1.75rem;font-weight:700;font-family:var(--mono);color:var(--acc2);line-height:1}
-.stat-lbl{font-size:.82rem;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;margin-top:4px;font-family:var(--mono)}
-.stat-sub{font-size:.74rem;color:var(--mu);margin-top:2px;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top5{background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rr);margin-bottom:10px}
-.top5-hdr{padding:10px 13px 7px;font-size:1.15rem;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;font-family:var(--mono);border-bottom:1px solid var(--bdr)}
-.top5-row{display:flex;align-items:center;padding:9px 13px;border-bottom:1px solid var(--bdr);gap:10px;cursor:pointer;transition:background .12s}
-.top5-row:last-child{border-bottom:none}
-.top5-row:active{background:var(--card)}
-.top5-rank{width:22px;font-size:.88rem;font-weight:700;color:var(--mu);font-family:var(--mono);flex-shrink:0}
-.top5-cs{font-size:1.05rem;font-weight:700;color:var(--acc2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top5-val{font-size:1rem;font-weight:700;font-family:var(--mono);color:var(--tx);margin-left:auto;flex-shrink:0}
-.top5-sub{font-size:.86rem;color:var(--mu);font-family:var(--mono);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-/* ── Flight cards ── */
-.fc{background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rr);padding:12px 12px 10px 15px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,transform .1s;position:relative}
-.fc::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc);border-radius:3px 0 0 3px}
-.fc.emerg::after{background:var(--re)}
-.fc.emerg{border-color:var(--re);background:rgba(239,68,68,.06)}
-.fc:active{transform:scale(.985);border-color:var(--acc)}
-.fc.emerg:active{border-color:var(--re)}
-.fc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;gap:8px}
-.cs{font-family:var(--mono);font-size:1.15rem;font-weight:700;letter-spacing:.04em;color:var(--acc2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.badge{font-size:.78rem;font-weight:700;padding:3px 9px;border-radius:20px;font-family:var(--mono);white-space:nowrap;flex-shrink:0}
-.air{background:rgba(34,197,94,.12);color:var(--gr);border:1px solid rgba(34,197,94,.25)}
-.gnd{background:rgba(245,158,11,.12);color:var(--am);border:1px solid rgba(245,158,11,.25)}
-.emg{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.5)}
-.arow{font-size:.95rem;font-weight:600;color:var(--acc2);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.crow{display:flex;align-items:baseline;gap:5px;margin-bottom:7px;flex-wrap:wrap;line-height:1.5}
-.cflag{font-size:1rem;flex-shrink:0}
-.cname{font-size:.95rem;font-weight:600;color:var(--tx);flex-shrink:0}
-.cori{font-size:.8rem;color:var(--mu);font-style:italic;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px}
-.gi{text-align:center;background:var(--card);border-radius:7px;padding:6px 3px}
-.gl{font-size:.74rem;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;font-family:var(--mono)}
-.gv{font-size:1rem;font-weight:700;font-family:var(--mono);transition:color .3s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gv.flash{color:var(--acc2)}
-.meta{display:flex;align-items:center;gap:5px;font-size:.8rem;color:var(--mu);font-family:var(--mono);flex-wrap:wrap}
-
-/* ── Detail panel ── */
-.dp{background:var(--sur);border:1.5px solid var(--acc);border-radius:var(--rr);padding:14px;margin-bottom:10px;display:none}
-.dp.show{display:block}
-.dp.emerg-dp{border-color:var(--re)}
-.dph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;gap:10px}
-.dpcs{font-family:var(--mono);font-size:1.35rem;font-weight:700;color:var(--acc2);word-break:break-all}
-.dpmu{font-size:.82rem;color:var(--mu);font-family:var(--mono);margin-top:3px;line-height:1.6}
-.dp-close{width:40px;height:40px;min-width:40px;border-radius:8px;background:none;border:1.5px solid var(--bdr);color:var(--mu);font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.dp-close:active{transform:scale(.9)}
-
-/* Aircraft photo */
-.dp-photo{width:100%;height:160px;object-fit:cover;border-radius:9px;margin-bottom:8px;background:var(--card);display:block}
-.dp-photo-wrap{position:relative;margin-bottom:8px}
-.dp-photo-credit{position:absolute;bottom:6px;right:8px;font-size:.55rem;color:rgba(255,255,255,.7);background:rgba(0,0,0,.5);padding:2px 5px;border-radius:4px;font-family:var(--mono)}
-
-.dp-crow{background:var(--card);border-radius:9px;padding:9px 11px;margin-bottom:7px;display:flex;align-items:flex-start;gap:9px}
-.dp-cflag{font-size:1.2rem;flex-shrink:0;line-height:1}
-.dp-cname{font-size:1.05rem;font-weight:700;margin-bottom:2px}
-.dp-cori{font-size:.9rem;color:var(--mu);font-style:italic;line-height:1.5}
-.dp-locrow,.dp-routerow{background:var(--card);border-radius:9px;padding:9px 11px;margin-bottom:6px;font-size:.96rem;font-weight:500;line-height:1.5;word-break:break-word}
-.dp-airports{background:var(--card);border-radius:9px;padding:9px 11px;margin-bottom:6px}
-.dp-airports-hdr{font-size:1.05rem;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;font-family:var(--mono);margin-bottom:5px}
-.dp-apt-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--bdr);font-size:.92rem}
-.dp-apt-row:last-child{border-bottom:none}
-.dp-apt-dist{font-family:var(--mono);font-weight:700;color:var(--acc2);min-width:52px;flex-shrink:0}
-.dp-apt-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dp-apt-iata{font-family:var(--mono);font-size:.86rem;color:var(--mu);flex-shrink:0}
-.dpg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.dpi{background:var(--card);border-radius:7px;padding:8px 9px}
-.dpl{font-size:.8rem;color:var(--mu);text-transform:uppercase;font-family:var(--mono);letter-spacing:.07em;margin-bottom:2px}
-.dpv{font-size:1.05rem;font-weight:600;font-family:var(--mono);word-break:break-word;transition:color .3s}
-.dpv.flash{color:var(--acc2)}
-
-/* ── Cargo/Passenger filter ── */
-.filter-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
-.filter-lbl{font-size:.88rem;color:var(--mu);font-family:var(--mono);font-weight:600;text-transform:uppercase;letter-spacing:.07em;flex-shrink:0;cursor:default;user-select:none}
-.fpill{background:var(--card);border:1.5px solid var(--bdr);border-radius:20px;padding:5px 12px;height:38px;display:inline-flex;align-items:center;font-size:.9rem;font-weight:600;cursor:pointer;font-family:var(--mono);color:var(--mu);white-space:nowrap;transition:all .15s}
-.fpill:active{transform:scale(.94)}
-.fpill.active{background:var(--acc);border-color:var(--acc);color:#fff}
-@media(hover:hover)and(pointer:fine){.fpill:hover{border-color:var(--acc);color:var(--acc)}}
-
-/* ── Watch list ── */
-.watch-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bdr);font-size:.96rem}
-.watch-row:last-child{border-bottom:none}
-.watch-cs{font-family:var(--mono);font-weight:700;color:var(--acc2);min-width:80px}
-.watch-status{flex:1;font-size:.92rem}
-.watch-seen{color:var(--gr);font-weight:600}
-.watch-gone{color:var(--mu)}
-.watch-del{width:36px;height:36px;border-radius:6px;background:none;border:1px solid var(--bdr);color:var(--mu);font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.watch-del:active{color:var(--re);border-color:var(--re)}
-.watch-add-row{display:flex;gap:6px;margin-bottom:12px}
-.watch-input{flex:1;background:var(--sur);border:1.5px solid var(--bdr);border-radius:9px;padding:0 11px;height:42px;font-family:var(--mono);font-size:14px;color:var(--tx);outline:none}
-.watch-input:focus{border-color:var(--acc)}
-
-/* ── Loader / empty ── */
-.loader{text-align:center;padding:44px 20px;color:var(--mu)}
-.spin{width:28px;height:28px;border:2.5px solid var(--bdr);border-top-color:var(--acc);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 10px}
-@keyframes spin{to{transform:rotate(360deg)}}
-.empty{text-align:center;padding:44px 20px;color:var(--mu);font-size:.96rem;line-height:1.8}
-
-footer{width:100%;max-width:700px;padding:10px calc(14px + var(--sar)) calc(12px + var(--sab)) calc(14px + var(--sal));text-align:center;font-size:.8rem;color:var(--mu);border-top:1px solid var(--bdr)}
-
-/* Narrow phone tweaks */
-@media(max-width:360px){
-  header{padding-left:calc(10px + var(--sal));padding-right:calc(10px + var(--sar))}
-  main{padding-left:calc(10px + var(--sal));padding-right:calc(10px + var(--sar))}
-  .logo-sub{display:none}
-  .theme-btn{width:38px;height:38px}
-  .dpg{gap:4px}.dpi{padding:6px 7px}
-}
-
-/* ── Feature badges on cards ── */
-.fbadge{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:12px;font-family:var(--mono);white-space:nowrap;flex-shrink:0}
-.fb-wake{background:rgba(251,191,36,.15);color:#fbbf24;border:1px solid rgba(251,191,36,.3)}
-.fb-divert{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
-.fb-ghost{background:rgba(167,139,250,.15);color:#c4b5fd;border:1px solid rgba(167,139,250,.3)}
-.fb-form{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
-.fb-pilot{background:rgba(96,165,250,.15);color:#93c5fd;border:1px solid rgba(96,165,250,.3)}
-.fb-land{background:rgba(251,146,60,.15);color:#fb923c;border:1px solid rgba(251,146,60,.3)}
-.fb-mach{background:rgba(139,92,246,.15);color:#c4b5fd;border:1px solid rgba(139,92,246,.3)}
-.fb-co2{background:rgba(34,197,94,.1);color:#4ade80;border:1px solid rgba(34,197,94,.2)}
-.fc-badges{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px}
-
-/* ── Soundscape panel ── */
-.sound-panel{background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rr);padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:border-color .15s}
-.sound-panel.active{border-color:var(--acc)}
-.sound-panel:active{transform:scale(.98)}
-.sound-icon{font-size:1.5rem;flex-shrink:0}
-.sound-info{flex:1;min-width:0}
-.sound-title{font-size:.92rem;font-weight:700;margin-bottom:2px}
-.sound-sub{font-size:.78rem;color:var(--mu)}
-.sound-viz{display:flex;align-items:flex-end;gap:2px;height:24px;flex-shrink:0}
-.sound-bar{width:4px;background:var(--acc);border-radius:2px;transition:height .4s ease;min-height:2px}
-
-/* ── Radio panel ── */
-.radio-panel{background:var(--card);border-radius:9px;padding:9px 11px;margin-bottom:6px}
-.radio-hdr{font-size:.78rem;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;font-family:var(--mono);margin-bottom:6px}
-.radio-freq-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
-.radio-freq{font-family:var(--mono);font-size:.9rem;font-weight:700;color:var(--acc2)}
-.radio-name{font-size:.8rem;color:var(--mu)}
-.radio-link{display:inline-flex;align-items:center;gap:4px;background:var(--acc);color:#fff;border-radius:7px;padding:5px 10px;font-size:.78rem;font-weight:700;text-decoration:none;margin-top:4px}
-
-/* ── CO2 ticker ── */
-.co2-bar{background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rr);padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
-.co2-icon{font-size:1.3rem;flex-shrink:0}
-.co2-info{flex:1}
-.co2-title{font-size:.8rem;color:var(--mu);font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em}
-.co2-val{font-size:1.3rem;font-weight:700;font-family:var(--mono);color:#4ade80;line-height:1.2}
-.co2-sub{font-size:.7rem;color:var(--mu);margin-top:1px}
-
-/* ── Mach display in detail ── */
-.mach-row{background:linear-gradient(135deg,rgba(139,92,246,.15),rgba(59,130,246,.1));border-radius:9px;padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
-/* Haiku card */
-.haiku-card{background:var(--card);border-radius:10px;padding:14px 16px;font-size:1rem;font-weight:500;line-height:1.9;color:var(--tx);border-left:3px solid var(--acc);font-style:italic;letter-spacing:.01em}
-/* Livery swatch */
-.livery-row{display:flex;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid var(--bdr)}
-.livery-swatch{width:36px;height:36px;border-radius:8px;flex-shrink:0;border:1.5px solid var(--bdr)}
-.livery-info{flex:1;min-width:0}
-.livery-name{font-size:.88rem;font-weight:700;color:var(--tx)}
-.livery-desc{font-size:.73rem;color:var(--mu);margin-top:2px;line-height:1.4}
-.livery-colors{display:flex;gap:4px;margin-top:5px}
-.livery-dot{width:16px;height:16px;border-radius:4px;border:1px solid var(--bdr);flex-shrink:0}
-/* Physics / Sun cards */
-.physics-card{padding:10px 13px;border-bottom:1px solid var(--bdr)}
-.physics-card:last-child{border-bottom:none}
-.physics-title{font-size:.82rem;font-weight:700;color:var(--tx);margin-bottom:3px}
-.physics-val{font-size:1.05rem;font-weight:700;color:var(--acc2);margin-bottom:2px}
-.physics-sub{font-size:.73rem;color:var(--mu);line-height:1.5}
-.mach-val{font-size:1.6rem;font-weight:700;font-family:var(--mono);color:#c4b5fd;line-height:1}
-.mach-info{flex:1}
-.mach-label{font-size:.7rem;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;font-family:var(--mono)}
-.mach-regime{font-size:.82rem;font-weight:700;margin-top:2px}
-
+:root{--bg:#1e1e1e;--pn:#252526;--bd:#3c3c3c;--tx:#d4d4d4;--mu:#8b8b8b;--ac:#4fc1ff;--ok:#6dd58c;--er:#f48771;--bt:#0e639c;--bf:#fff;color-scheme:dark}
+[data-theme=light]{--bg:#f3f3f3;--pn:#fff;--bd:#d0d0d0;--tx:#1f1f1f;--mu:#5d5d5d;--ac:#005fb8;--ok:#116329;--er:#b3261e;--bt:#005fb8;--bf:#fff;color-scheme:light}
+[data-theme=oled]{--bg:#000;--pn:#000;--bd:#2a2a2a;--tx:#e8e8e8;--mu:#808080;--ac:#4fc1ff;--ok:#6dd58c;--er:#f48771;--bt:#0e639c;--bf:#fff}
+[data-theme=hc]{--bg:#000;--pn:#000;--bd:#fff;--tx:#fff;--mu:#fff;--ac:#ffff00;--ok:#00ff00;--er:#ff6b6b;--bt:#ffff00;--bf:#000}
+*{box-sizing:border-box;margin:0}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{min-height:100%;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;text-align:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{flex:1;width:100%;max-width:640px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:16px}
+h1{font-size:1.4rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1rem;font-weight:600}
+.sub{color:var(--mu);font-size:.875rem}
+.themes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.card{width:100%;background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.clock{font:700 clamp(2.2rem,12vw,3.6rem)/1 ui-monospace,"Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ac);letter-spacing:-.02em}
+.date{color:var(--mu)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.stats div{border:1px solid var(--bd);border-radius:8px;padding:8px 4px}
+.stats b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.stats span{font-size:.75rem;color:var(--mu)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--bd);background:var(--pn);cursor:pointer}
+button.p{background:var(--bt);color:var(--bf);border-color:var(--bt);font-weight:600}
+button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input{width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);text-align:center}
+label{display:flex;align-items:center;gap:8px;font-size:.9rem}
+.st{font-size:.875rem;min-height:1.3em}
+.ok{color:var(--ok)}.er{color:var(--er)}
+#log{width:100%;max-height:160px;overflow-y:auto;text-align:left;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--mu);border:1px solid var(--bd);border-radius:8px;padding:8px}
+footer{width:100%;padding:16px;border-top:1px solid var(--bd);color:var(--mu);font-size:.85rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s}}
 </style>
 </head>
 <body>
-
-<header>
-  <div class="logo">
-    <div class="logo-icon">✈</div>
-    <div class="logo-words">
-      <div class="logo-text">FlyNav</div>
-      <div class="logo-sub">Live Flight Tracker</div>
-    </div>
-  </div>
-  <div class="themes">
-    <button class="theme-btn" id="themeBtn" type="button" aria-label="Change theme" title="Change theme"></button>
-  </div>
-</header>
-
-<!-- Tab navigation -->
-<nav class="tabs" role="tablist">
-  <button class="tab-btn active" data-view="list" role="tab">✈ Flights</button>
-  <button class="tab-btn" data-view="map" role="tab">🗺 Map</button>
-  <button class="tab-btn" data-view="stats" role="tab">📊 Stats</button>
-  <button class="tab-btn" data-view="intel" role="tab">🛰 Intel</button>
-  <button class="tab-btn" data-view="watch" role="tab">👁 Watch</button>
-</nav>
-
 <main>
-  <!-- Emergency banner (shown when squawk 7500/7600/7700 detected) -->
-  <div class="emerg-banner" id="emergBanner" onclick="showEmergencyFlights()">
-    <div class="emerg-title">🚨 EMERGENCY SQUAWK DETECTED</div>
-    <div class="emerg-list" id="emergList"></div>
+  <header>
+    <h1>TimeSync</h1>
+    <p class="sub">Network time, Bluetooth watches and your Windows clock</p>
+  </header>
+
+  <div class="themes" role="group" aria-label="Theme">
+    <button data-t="light" aria-pressed="false">Light</button>
+    <button data-t="dark" aria-pressed="true">Dark+</button>
+    <button data-t="oled" aria-pressed="false">OLED</button>
+    <button data-t="hc" aria-pressed="false">High contrast</button>
   </div>
 
-  <!-- Region pills -->
-  <div class="pills" id="regionPills">
-    <div class="pill active" data-points='[{"lat":51.5,"lon":-0.1,"r":250},{"lat":48.8,"lon":2.3,"r":250},{"lat":53,"lon":9,"r":250},{"lat":41,"lon":29,"r":250},{"lat":55,"lon":37,"r":250},{"lat":40.7,"lon":-74,"r":250},{"lat":33.7,"lon":-84,"r":250},{"lat":41.8,"lon":-87.6,"r":250},{"lat":34,"lon":-118,"r":250},{"lat":47.4,"lon":-122,"r":250},{"lat":57,"lon":-40,"r":250},{"lat":57,"lon":-20,"r":250},{"lat":25.2,"lon":55.3,"r":250},{"lat":24.7,"lon":46.7,"r":250},{"lat":28.6,"lon":77.2,"r":250},{"lat":19.1,"lon":72.8,"r":250},{"lat":35,"lon":105,"r":250},{"lat":35.7,"lon":139.7,"r":250},{"lat":37,"lon":127,"r":250},{"lat":1.3,"lon":103.8,"r":250},{"lat":-33.9,"lon":151,"r":250}]'>🌍 Global</div>
-    <div class="pill" data-points='[{"lat":51.5,"lon":10,"r":250},{"lat":48,"lon":16,"r":220},{"lat":41,"lon":28,"r":220}]'>🇪🇺 Europe</div>
-    <div class="pill" data-points='[{"lat":40,"lon":-95,"r":250},{"lat":34,"lon":-118,"r":220},{"lat":44,"lon":-76,"r":220}]'>🇺🇸 N. America</div>
-    <div class="pill" data-points='[{"lat":35,"lon":105,"r":250},{"lat":25,"lon":82,"r":250},{"lat":1,"lon":104,"r":220},{"lat":37,"lon":127,"r":220},{"lat":35,"lon":136,"r":220}]'>🌏 Asia</div>
-    <div class="pill" data-points='[{"lat":22,"lon":79,"r":250},{"lat":13,"lon":77,"r":200},{"lat":28,"lon":77,"r":200}]'>🇮🇳 India</div>
-    <div class="pill" data-points='[{"lat":25,"lon":55,"r":250},{"lat":33,"lon":44,"r":220}]'>🕌 Mid East</div>
-  </div>
+  <section class="card" aria-label="Synchronized time">
+    <div class="clock" id="clk" aria-live="off">--:--:--.---</div>
+    <div class="date" id="dt">Not synced yet</div>
+    <div class="stats">
+      <div><b id="sOff">–</b><span>Offset</span></div>
+      <div><b id="sRtt">–</b><span>Round trip</span></div>
+      <div><b id="sSrc">–</b><span>Source</span></div>
+    </div>
+    <div class="row">
+      <button class="p" id="bSync">Sync now</button>
+      <label><input type="checkbox" id="auto" style="width:auto;min-height:0"> Re-sync every 5 min</label>
+    </div>
+    <div class="st" id="stNet" role="status"></div>
+  </section>
 
-  <!-- Search row -->
-  <div class="srow">
-    <div class="swrap">
-      <span style="color:var(--mu);font-size:14px;flex-shrink:0">🔍</span>
-      <input type="text" id="qInput" inputmode="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Callsign, airline, country…" maxlength="24" aria-label="Search flights">
+  <section class="card" aria-label="Bluetooth">
+    <h2>Bluetooth devices</h2>
+    <p class="sub">Writes the Current Time characteristic (0x2A2B) using the native Android or Windows Bluetooth LE stack through Web Bluetooth.</p>
+    <div class="row">
+      <button id="bBle">Pair device</button>
+      <button class="p" id="bBleSend" disabled>Send time</button>
     </div>
-    <div class="sbtns">
-      <button class="btn ol smbtn" id="spdUnitBtn" onclick="toggleSpdUnit()">KT</button>
-      <button class="btn ol smbtn" id="altUnitBtn" onclick="toggleAltUnit()">FT</button>
-      <button class="btn smbtn" onclick="doSearch()">🔍</button>
-    </div>
-  </div>
+    <div class="st" id="stBle" role="status"></div>
+  </section>
 
-  <!-- Status + progress -->
-  <div class="sbar">
-    <span style="display:flex;align-items:center;min-width:0;overflow:hidden;gap:5px">
-      <span class="ldot" id="sDot"></span>
-      <span id="sMsg" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Connecting…</span>
-      <span id="srcBadge" style="font-size:.65rem;color:var(--acc2);flex-shrink:0;font-weight:700;background:rgba(59,130,246,.12);padding:1px 5px;border-radius:4px;border:1px solid rgba(59,130,246,.25)"></span>
-    </span>
-    <span id="sCnt" style="font-family:var(--mono);flex-shrink:0;margin-left:6px"></span>
-  </div>
-  <div class="pbar"><div class="pfill" id="pFill"></div></div>
+  <section class="card" aria-label="Windows helper">
+    <h2>Windows clock and local network</h2>
+    <p class="sub">Browsers cannot call SetSystemTime or mDNS. The helper runs on your PC as administrator and does both.</p>
+    <input id="hUrl" aria-label="Helper address" value="http://127.0.0.1:8765" inputmode="url" autocomplete="off">
+    <div class="row">
+      <button id="bHelp">Download helper</button>
+      <button class="p" id="bWin">Set Windows clock</button>
+    </div>
+    <div class="st" id="stWin" role="status"></div>
+  </section>
 
-  <!-- Detail panel (shared across all views) -->
-  <div id="dPanel" class="dp" role="region" aria-label="Flight detail"></div>
-
-  <!-- ── View: Flights list ── -->
-  <div class="view active" id="view-list">
-    <div class="filter-row">
-      <span class="filter-lbl">Filter:</span>
-      <div class="fpill active" data-filter="all" onclick="setFlightFilter('all')">✈ All</div>
-      <div class="fpill" data-filter="passenger" onclick="setFlightFilter('passenger')">🧑‍✈️ Passenger</div>
-      <div class="fpill" data-filter="cargo" onclick="setFlightFilter('cargo')">📦 Cargo</div>
-      <div class="fpill" data-filter="airborne" onclick="setFlightFilter('airborne')">🟢 Airborne</div>
-      <div class="fpill" data-filter="ground" onclick="setFlightFilter('ground')">🛑 Ground</div>
-    </div>
-    <div id="fList" role="list"></div>
-  </div>
-
-  <!-- ── View: Map ── -->
-  <div class="view" id="view-map">
-    <div class="map-filters">
-      <div class="fpill active" id="mapStyleBtn" onclick="toggleMapStyle()">🌍 Light Map</div>
-      <div class="fpill" id="mapCargoBtn" data-filter="all" onclick="cycleMapFilter()">✈ All Aircraft</div>
-    </div>
-    <div id="mapWrap">
-      <div id="mapEl"></div>
-      <div class="map-count" id="mapCount">0 aircraft</div>
-    </div>
-  </div>
-
-  <!-- ── View: Stats ── -->
-  <div class="view" id="view-stats">
-    <div class="stats-grid" id="statsGrid">
-      <div class="stat-card"><div class="stat-val" id="st-total">—</div><div class="stat-lbl">Airborne</div></div>
-      <div class="stat-card"><div class="stat-val" id="st-ground">—</div><div class="stat-lbl">On Ground</div></div>
-      <div class="stat-card"><div class="stat-val" id="st-cargo">—</div><div class="stat-lbl">📦 Cargo</div></div>
-      <div class="stat-card"><div class="stat-val" id="st-airlines">—</div><div class="stat-lbl">Airlines</div></div>
-      <div class="stat-card"><div class="stat-val" id="st-types">—</div><div class="stat-lbl">Aircraft Types</div></div>
-    </div>
-    <div class="top5" id="top5Speed">
-      <div class="top5-hdr">🚀 Top 5 Fastest</div>
-      <div class="loader" style="padding:16px"><div class="spin"></div></div>
-    </div>
-    <div class="top5" id="top5Alt">
-      <div class="top5-hdr">🏔 Top 5 Highest</div>
-      <div class="loader" style="padding:16px"><div class="spin"></div></div>
-    </div>
-  </div>
-
-  <!-- ── View: Watch list ── -->
-  <div class="view" id="view-watch">
-    <div class="watch-add-row">
-      <input class="watch-input" id="watchInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="Add callsign to watch (e.g. UAL123)" maxlength="10">
-      <button class="btn" onclick="addWatch()">+ Watch</button>
-    </div>
-    <div id="watchList"><div class="empty">No flights being watched.<br>Add a callsign above.</div></div>
-  </div>
-
-  <!-- ── View: Intel ── -->
-  <div class="view" id="view-intel">
-    <!-- CO2 Live Ticker -->
-    <div class="co2-bar">
-      <div class="co2-icon">🌿</div>
-      <div class="co2-info">
-        <div class="co2-title">Live CO₂ — All Visible Flights</div>
-        <div class="co2-val" id="co2-total">—</div>
-        <div class="co2-sub" id="co2-sub">Calculating…</div>
-      </div>
-    </div>
-
-    <!-- Altitude Soundscape -->
-    <div class="sound-panel" id="soundPanel" onclick="toggleSoundscape()">
-      <div class="sound-icon" id="soundIcon">🔇</div>
-      <div class="sound-info">
-        <div class="sound-title">Altitude Soundscape</div>
-        <div class="sound-sub" id="soundSub">Tap to activate — select a flight to hear its altitude as tone</div>
-      </div>
-      <div class="sound-viz" id="soundViz">
-        <div class="sound-bar" style="height:4px"></div>
-        <div class="sound-bar" style="height:8px"></div>
-        <div class="sound-bar" style="height:14px"></div>
-        <div class="sound-bar" style="height:8px"></div>
-        <div class="sound-bar" style="height:4px"></div>
-      </div>
-    </div>
-    <div style="font-size:.78rem;color:var(--mu);margin-bottom:10px;padding:0 2px">
-      🎵 Tap a flight card, then activate Soundscape above. Climbing = rising tone. Descending = falling. Cruising = steady hum.
-    </div>
-
-    <!-- Diversion Alerts -->
-    <div class="top5" id="diversionPanel">
-      <div class="top5-hdr">⚠️ Diversion Alerts</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Scanning for heading deviations…</div>
-    </div>
-
-    <!-- Wake Turbulence Warnings -->
-    <div class="top5" id="wakePanel">
-      <div class="top5-hdr">≋ Wake Turbulence Proximity</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Scanning for proximity events…</div>
-    </div>
-
-    <!-- Mach Leaderboard -->
-    <div class="top5" id="machPanel">
-      <div class="top5-hdr">💨 Mach Speed Leaderboard</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Calculating Mach numbers…</div>
-    </div>
-
-    <!-- Feature 1: Pilot Signature -->
-    <div class="top5" id="pilotSigPanel">
-      <div class="top5-hdr">🧬 Pilot Signature Detector</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Building flight behaviour profiles…</div>
-    </div>
-
-    <!-- Feature 2: Ghostship Alert -->
-    <div class="top5" id="ghostPanel">
-      <div class="top5-hdr">👻 Ghostship Alert</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Scanning for unknown origin aircraft…</div>
-    </div>
-
-    <!-- Feature 3: Formation Flight -->
-    <div class="top5" id="formationPanel">
-      <div class="top5-hdr">✈✈ Formation Flight Detector</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Scanning for formation groups…</div>
-    </div>
-
-    <!-- Feature 9: Landing Prediction -->
-    <div class="top5" id="landingPanel">
-      <div class="top5-hdr">🛬 Landing Predictions</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Detecting descending aircraft…</div>
-    </div>
-
-    <!-- Turbulence Detector -->
-    <div class="top5" id="turbPanel">
-      <div class="top5-hdr">⚡ Live Turbulence Detector</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Analysing vertical rate variance and wind shear…</div>
-    </div>
-
-    <!-- NEW: Sunrise/Sunset In-Flight -->
-    <div class="top5" id="sunrisePanel">
-      <div class="top5-hdr">🌅 In-Flight Sunrise / Sunset</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Calculating solar events…</div>
-    </div>
-
-    <!-- NEW: Gravity Assist Calculator -->
-    <div class="top5" id="gravityPanel">
-      <div class="top5-hdr">🌍 Gravity Assist — Earth Rotation Bonus</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Calculating rotational velocity contribution…</div>
-    </div>
-
-    <!-- NEW: Time Dilation -->
-    <div class="top5" id="timeDilationPanel">
-      <div class="top5-hdr">⏱ Time Dilation Ticker</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Calculating relativistic time difference…</div>
-    </div>
-
-    <!-- NEW: Flat Earth Disprover -->
-    <div class="top5" id="flatEarthPanel">
-      <div class="top5-hdr">🌐 Flat Earth Disprover</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Select a flight with a known route to see great-circle vs flat path…</div>
-    </div>
-
-    <!-- NEW: Aircraft Haiku -->
-    <div class="top5" id="haikuPanel">
-      <div class="top5-hdr">✍️ Aircraft Haiku</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Tap any flight card then press Generate below…</div>
-      <div style="padding:0 13px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <button class="btn" onclick="generateHaiku()" style="font-size:.82rem">🖊 Generate Haiku</button>
-        <span style="font-size:.75rem;color:var(--mu)" id="haikuStatus">No flight selected</span>
-      </div>
-      <div id="haikuOutput" style="padding:0 13px 14px;display:none">
-        <div class="haiku-card" id="haikuText"></div>
-        <div style="font-size:.68rem;color:var(--mu);margin-top:6px" id="haikuMeta"></div>
-      </div>
-    </div>
-
-    <!-- NEW: Airline Livery Colours -->
-    <div class="top5" id="liveryPanel">
-      <div class="top5-hdr">🎨 Airline Livery Colours</div>
-      <div style="padding:10px 13px;font-size:.82rem;color:var(--mu)">Select a flight to see its airline livery…</div>
-    </div>
-  </div>
+  <div id="log" role="log" aria-label="Activity log"></div>
 </main>
 
-<footer>© <span id="yr"></span> Manik Roy. All Rights Reserved.</footer>
+<footer>
+  <span>&copy; Manik Roy <span id="yr">2026</span>. All Rights Reserved.</span>
+  <span>Time from free keyless APIs</span>
+</footer>
+
+<script type="text/plain" id="helperSrc">
+// TimeSync helper. Run in an elevated terminal:  node timesync-helper.js
+// Async I/O on libuv (the Node counterpart of Asio), Windows SetSystemTime via kernel32,
+// and mDNS advertising of _timesync._tcp (needs: npm i bonjour-service).
+const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const { execFile } = require('child_process');
+const PORT = 8765;
+const PS = [
+  'Add-Type -TypeDefinition @"',
+  'using System; using System.Runtime.InteropServices;',
+  'public class TS {',
+  ' [StructLayout(LayoutKind.Sequential)] public struct ST { public ushort Y, Mo, DoW, D, H, Mi, S, Ms; }',
+  ' [DllImport("kernel32.dll")] static extern bool SetSystemTime(ref ST t);',
+  ' public static bool Set(DateTime u) { var t = new ST { Y=(ushort)u.Year, Mo=(ushort)u.Month, DoW=(ushort)u.DayOfWeek, D=(ushort)u.Day, H=(ushort)u.Hour, Mi=(ushort)u.Minute, S=(ushort)u.Second, Ms=(ushort)u.Millisecond }; return SetSystemTime(ref t); }',
+  '}',
+  '"@',
+  '$d = [DateTime]::Parse($env:TS_ISO, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()',
+  'if (-not [TS]::Set($d)) { Write-Error "SetSystemTime failed. Run as administrator."; exit 1 }'
+].join('\r\n');
+const script = path.join(os.tmpdir(), 'timesync-set.ps1');
+fs.writeFileSync(script, PS);
+
+function setClock(iso, cb) {
+  if (process.platform !== 'win32') return cb('Windows only');
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/.test(iso)) return cb('Bad time format');
+  execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script],
+    { env: Object.assign({}, process.env, { TS_ISO: iso }) },
+    (e, so, se) => cb(e ? (String(se).trim().split('\n')[0] || e.message) : null));
+}
+
+http.createServer((req, res) => {
+  const origin = req.headers.origin || '*';
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Private-Network', 'true');
+  res.setHeader('Vary', 'Origin');
+  if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  const send = (c, o) => { res.writeHead(c, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+  if (req.method === 'GET' && req.url === '/ping') return send(200, { ok: true, host: os.hostname(), platform: process.platform });
+  if (req.method === 'POST' && req.url === '/settime') {
+    let b = '';
+    req.on('data', d => { b += d; if (b.length > 1024) req.destroy(); });
+    req.on('end', () => {
+      let iso; try { iso = JSON.parse(b).iso; } catch (e) { return send(400, { error: 'Bad JSON' }); }
+      setClock(String(iso), err => err ? send(500, { error: err }) : send(200, { ok: true }));
+    });
+    return;
+  }
+  send(404, { error: 'Not found' });
+}).listen(PORT, '127.0.0.1', () => {
+  console.log('TimeSync helper on http://127.0.0.1:' + PORT);
+  try {
+    const { Bonjour } = require('bonjour-service');
+    new Bonjour().publish({ name: 'TimeSync ' + os.hostname(), type: 'timesync', port: PORT });
+    console.log('mDNS: advertising _timesync._tcp');
+  } catch (e) { console.log('mDNS skipped (npm i bonjour-service to enable)'); }
+});
+</script>
 
 <script>
-document.getElementById('yr').textContent = new Date().getFullYear();
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var offset = 0, synced = false, timer = null, bleChar = null, bleDev = null;
 
-// ═══════════════════════════════════════════════════════════════════════════
-// COUNTRY DATA
-// ═══════════════════════════════════════════════════════════════════════════
-const RAW=[
- ['e0','🇫🇮','Finland','Old Norse Finnland — "land of the Sámi (Finn people)"; Finnish self-name is Suomi'],
- ['e1','🇩🇰','Denmark','Old Norse Danmǫrk — "march of the Danes"; possibly from Proto-Germanic *danaz'],
- ['e2','🇸🇪','Sweden','Old Norse Svíþjóð → "Svea Rike"; Svear from Proto-Germanic *Swihoniz'],
- ['e3','🇳🇴','Norway','Old Norse Norðvegr — "northern way"; a Viking coastal route'],
- ['e8','🇩🇪','Germany','Latin Germania; Deutschland from Theodisk — "of the common people"'],
- ['e9','🇦🇹','Austria','Latin Marchia Orientalis — "eastern borderland"; Österreich means "eastern realm"'],
- ['ea','🇨🇭','Switzerland','From Schwyz canton; possibly Old High German swedan (burn/clear land)'],
- ['eb','🇩🇪','Germany','Latin Germania; Deutschland from Old High German diutisc — "belonging to the people"'],
- ['ec','🇳🇱','Netherlands','Dutch Nederlanden — "low lands"; terrain lies at or below sea level'],
- ['ee','🇧🇪','Belgium','Latin Belgica, after the Celtic Belgae tribe described by Julius Caesar in 58 BC'],
- ['ef','🇱🇺','Luxembourg','Old High German Lucilinburhuc — "little fortress"'],
- ['f0','🇫🇷','France','From the Franks — a Germanic tribe; "Frank" possibly means free man'],
- ['f4','🇪🇸','Spain','Latin Hispania; possibly Phoenician i-span-ya — "land of rabbits"'],
- ['f8','🇵🇹','Portugal','From Portus Cale (modern Porto) — a Roman port city at the mouth of the Douro'],
- ['f9','🇮🇹','Italy','Oscan Víteliú — "land of young cattle"; Romans spread the name across the peninsula'],
- ['fa','🇮🇹','Italy','Oscan Víteliú — "land of young cattle"; Romans spread the name across the peninsula'],
- ['40','🇬🇧','United Kingdom','Celtic Prettanikai; UK from the 1707 Acts of Union uniting England & Scotland'],
- ['41','🇬🇧','United Kingdom','Celtic Prettanikai; "Britain" used since Julius Caesar\'s expeditions in 55 BC'],
- ['42','🇬🇧','United Kingdom','United Kingdom of Great Britain & Northern Ireland — formed 1707–1922'],
- ['43','🇬🇧','United Kingdom','Great Britain from Welsh Prydain — "land of the Picts/painted people"'],
- ['44','🇬🇧','United Kingdom','Anglo-Saxon Englaland — "land of the Angles"; Angles were Germanic tribe from Denmark'],
- ['45','🇬🇧','United Kingdom','UK encompasses England, Scotland, Wales & Northern Ireland'],
- ['47','🇮🇪','Ireland','Old Irish Ériu (goddess name) → Latin Hibernia; from Proto-Celtic *Φīwerjon'],
- ['48','🇬🇧','United Kingdom','England (Angles), Scotland (Scoti), Wales (Old English Wælas — foreigners)'],
- ['49','🇵🇱','Poland','From the Polans tribe — "field dwellers" (pole = field in Slavic)'],
- ['4a','🇨🇿','Czech Republic','Čechy from legendary patriarch Čech; Bohemia from the Celtic Boii tribe'],
- ['4b','🇸🇰','Slovakia','Slovensko from Sloveni — early Slavs who called themselves "those who speak"'],
- ['4c','🇭🇺','Hungary','From the Onogurs — Turkic "ten tribes"; Hungarians call their land Magyarország'],
- ['4d','🇷🇴','Romania','Latin Romanus — "Roman"; ancestry traced to Roman colonists of Dacia'],
- ['4e','🇧🇬','Bulgaria','From the Bulgars — Turkic people who merged with Slavs in the 7th century'],
- ['4f','🇬🇷','Greece','Latin Graecia; Greeks call their land Hellas, after mythological hero Hellen'],
- ['50','🇧🇷','Brazil','From Pau-Brasil (brazilwood tree) — the first Portuguese export from the territory'],
- ['51','🇦🇷','Argentina','Latin argentum — "silver"; explorers heard legends of a silver mountain'],
- ['52','🇨🇱','Chile','Mapuche "chilli" (where the land ends), or Aymara "cold"'],
- ['53','🇨🇴','Colombia','Named after Christopher Columbus by Simón Bolívar\'s Gran Colombia in 1819'],
- ['54','🇵🇪','Peru','From chieftain "Birú" whose name explorers generalised to the Inca heartland'],
- ['56','🇲🇽','Mexico','Nahuatl Mēxihco — "place of the Mexica people"'],
- ['57','🇻🇪','Venezuela','Spanish "little Venice" — explorer Ojeda saw stilt houses over water in 1499'],
- ['60','🇪🇬','Egypt','Greek Aigyptos → from Egyptian Hwt-ka-Ptah (mansion of the soul of Ptah)'],
- ['62','🇸🇩','Sudan','Arabic Bilād as-Sūdān — "land of the black people"'],
- ['64','🇪🇹','Ethiopia','Greek Aithiopia — "land of the burnt-faced people"'],
- ['6a','🇲🇦','Morocco','Portuguese Marrocos ← Marrakesh; Berber Murt Akush — "land of God"'],
- ['6b','🇩🇿','Algeria','From Algiers (al-Jazāʾir) — "the islands", after rocky islets in the bay'],
- ['6c','🇹🇳','Tunisia','From Tunis; Berber origin — possibly "encampment" or named after goddess Tanit'],
- ['6d','🇱🇾','Libya','Greek Libúē — one of the oldest country names; from the Berber Libu tribe'],
- ['6e','🇨🇲','Cameroon','Portuguese Rio dos Camarões — "river of prawns"'],
- ['6f','🇳🇬','Nigeria','From the Niger River; possibly Tuareg "river of rivers"'],
- ['0b','🇿🇦','South Africa','Descriptive colonial name — the southernmost country of Africa'],
- ['0d','🇰🇪','Kenya','From Mount Kenya; Kikuyu Kirinyaga — "white mountain"'],
- ['0f','🇬🇭','Ghana','Named after the medieval Ghana Empire; "ghana" means "warrior king" in Soninke'],
- ['70','🇷🇺','Russia','From the Rus\' people — Norse Varangian traders; possibly Old Norse róðr (rowing)'],
- ['71','🇷🇺','Russia','Rus\' state founded ~862 AD; Russia from medieval Latin Ruthenia'],
- ['72','🇷🇺','Russia','Russian self-name Rossiya from Rus\''],
- ['76','🇺🇦','Ukraine','Old East Slavic Ukraina — "borderland/frontier"'],
- ['78','🇨🇳','China','From Sanskrit Cīna → refers to the Qin dynasty (221–206 BC)'],
- ['79','🇨🇳','China','Chinese self-name Zhōngguó — "middle kingdom"'],
- ['7a','🇨🇳','China','Zhongguo used since the Zhou dynasty; entered English via Portuguese'],
- ['7b','🇨🇳','China','Qin → Sanskrit Cina → Arabic Sin → Latin Sina → Portuguese China → English'],
- ['7c','🇦🇺','Australia','Latin Terra Australis Incognita — "unknown southern land"'],
- ['7d','🇦🇺','Australia','Latin australis (southern); Matthew Flinders proposed the name in 1804'],
- ['80','🇮🇳','India','Sanskrit Sindhu (Indus River) → Old Persian Hindu → Greek Indos → Latin India'],
- ['81','🇮🇳','India','Bharat from King Bharata of the Mahabharata; India from the Indus River'],
- ['82','🇮🇳','India','Indus → India: the river name became the country name via Achaemenid Persian'],
- ['83','🇮🇳','India','"Hindustan" from Hindu (Indus) + stan (land); India used internationally from Latin'],
- ['84','🇮🇳','India','Bharatavarsha — ancient Sanskrit name; India used internationally from Latin'],
- ['85','🇱🇰','Sri Lanka','Sanskrit Śrī Laṅkā — "resplendent island"'],
- ['87','🇯🇵','Japan','Old Chinese Cipangu → Nippon/Nihon — "origin of the sun" (日本)'],
- ['88','🇯🇵','Japan','Japanese Nippon — 日本 "sun-origin"; reflects Japan\'s eastern position from China'],
- ['89','🇰🇷','South Korea','From the Goryeo dynasty (918–1392); "Korea" renders Goryeo via Persian sources'],
- ['8a','🇰🇷','South Korea','Joseon dynasty preceded Goryeo; "Korea" entered European maps via Persian sources'],
- ['8b','🇰🇵','North Korea','Same etymology as South Korea; divided at the 38th parallel in 1945'],
- ['b0','🇲🇾','Malaysia','From "Melayu" people; possibly Tamil malai (hill) + ur (city)'],
- ['b1','🇮🇩','Indonesia','Greek Indos (India) + nesos (island) — "Indian islands"; coined 1850'],
- ['b2','🇵🇭','Philippines','Named for King Philip II of Spain by Ruy López de Villalobos in 1543'],
- ['b3','🇻🇳','Vietnam','Chinese Yuenam — "south of the Viet people"'],
- ['b4','🇹🇭','Thailand','Thai Mueang Thai — "land of the Thai/free people"'],
- ['b5','🇸🇬','Singapore','Sanskrit Singapura — "lion city" (simha = lion, pura = city)'],
- ['b6','🇧🇩','Bangladesh','Bengali Bangla + desh (land) — "land of Bengal"'],
- ['b8','🇲🇲','Myanmar','Burmese Mranma Prañ — formal name of the Bamar people'],
- ['c0','🇨🇦','Canada','Huron-Iroquois "kanata" — "village/settlement"; Cartier recorded it in 1535'],
- ['c1','🇨🇦','Canada','"Kanata" generalised from a Laurentian village name to the whole territory'],
- ['c8','🇳🇿','New Zealand','Named by Dutch explorer Tasman in 1642 after Zeeland province; Māori: Aotearoa'],
- ['34','🇮🇷','Iran','Old Persian Ērān — "land of the Aryans"; replaced Persia in 1935'],
- ['32','🇮🇶','Iraq','Arabic al-ʿIrāq — possibly from Sumerian Uruk'],
- ['33','🇮🇱','Israel','Hebrew Yisrael — "one who strives with God" (Genesis 32)'],
- ['35','🇾🇪','Yemen','Arabic al-Yaman — possibly from yamīn (right hand, south when facing sunrise)'],
- ['36','🇸🇾','Syria','Greek Syría — possibly from Assyria (Aššur)'],
- ['37','🇯🇴','Jordan','Named after the Jordan River; Hebrew Yarden — "one who descends"'],
- ['38','🇵🇰','Pakistan','Acronym coined 1933: Punjab, Afghan, Kashmir, Iran, Sindh, Baluchistan + "pak"=pure'],
- ['39','🇦🇫','Afghanistan','Persian — "land of the Afghans"; Afghan possibly from Sanskrit Ashvaka — "horsemen"'],
- ['3a','🇸🇦','Saudi Arabia','From the Al Saud ruling dynasty; Arabia from Greek Aravia'],
- ['06','🇸🇦','Saudi Arabia','Saudi from House of Saud; Arabia used by Greeks & Romans for the peninsula'],
- ['07','🇦🇪','UAE','Seven emirates federated 1971; "emirate" from Arabic amīr — commander/prince'],
- ['08','🇹🇷','Turkey','Medieval Latin Turchia; Türkiye from the Türk people — possibly "strong/vigorous"'],
- ['01','🇦🇲','Armenia','Exonym from Aramaean Urartu; Armenian self-name Hayastan from patriarch Hayk'],
- ['02','🇦🇿','Azerbaijan','Old Median Atropatene — "land of the keeper of holy fire"'],
- ['03','🇬🇪','Georgia','Named after St. George, patron saint; self-name Sakartvelo from Kartvelian people'],
- ['05','🇰🇿','Kazakhstan','Kazakh "qazaq" (free wanderer) + Persian "-stan" (land)'],
- ['a0','🇺🇸','United States','Named after Amerigo Vespucci; Waldseemüller coined "America" in 1507'],
- ['a1','🇺🇸','United States','"America" from Americus Vespuccius; Vespucci proved the New World was separate'],
- ['a2','🇺🇸','United States','"United States of America" — 13 colonies united 1776'],
- ['a3','🇺🇸','United States','"States" from Latin status; Waldseemüller\'s 1507 map first named America'],
- ['a4','🇺🇸','United States','Waldseemüller map (1507) named the continent after Vespucci\'s voyages'],
- ['a5','🇺🇸','United States','"United" reflects the federal union of former British colonies'],
- ['a6','🇺🇸','United States','USA — America honours Vespucci; Vespucci mapped the mainland, not Columbus'],
- ['a7','🇺🇸','United States','US spans 50 states; America from Amerigo (variant of Germanic Amalric)'],
- ['a8','🇺🇸','United States','"States" originally meant self-governing territories'],
- ['a9','🇺🇸','United States','Continental US from 1776; Alaska (1867) and Hawaii (1959) completed 50 states'],
- ['aa','🇺🇸','United States','Both Americas named after one Italian navigator — Amerigo Vespucci'],
- ['ab','🇺🇸','United States','Vespucci\'s 1503 letter Mundus Novus convinced mapmakers a new continent existed'],
- ['ac','🇺🇸','United States','Martin Waldseemüller proposed "America" in his 1507 Cosmographiae Introductio'],
-];
-const CMAP=new Map(RAW.map(([p,f,n,o])=>[p,{flag:f,name:n,origin:o}]));
-function safeHex(h){return(h||'').replace(/[^0-9a-f~]/gi,'')}
-function getCountry(hex){if(!hex)return null;return CMAP.get(hex.toLowerCase().slice(0,2))||null}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// AIRLINE DATA
-// ═══════════════════════════════════════════════════════════════════════════
-const AIRLINES={
- AAL:'American Airlines',DAL:'Delta Air Lines',UAL:'United Airlines',SWA:'Southwest Airlines',
- JBU:'JetBlue Airways',ASA:'Alaska Airlines',FFT:'Frontier Airlines',NKS:'Spirit Airlines',
- AAY:'Allegiant Air',HAL:'Hawaiian Airlines',ACA:'Air Canada',WJA:'WestJet',
- BAW:'British Airways',VIR:'Virgin Atlantic',EZY:'easyJet',RYR:'Ryanair',
- WZZ:'Wizz Air',AFR:'Air France',KLM:'KLM Royal Dutch Airlines',DLH:'Lufthansa',
- EWG:'Eurowings',IBE:'Iberia',VLG:'Vueling',TAP:'TAP Air Portugal',
- SAS:'Scandinavian Airlines',FIN:'Finnair',AUA:'Austrian Airlines',SWR:'Swiss International Air Lines',
- THY:'Turkish Airlines',PGT:'Pegasus Airlines',AFL:'Aeroflot',LOT:'LOT Polish Airlines',
- UAE:'Emirates',QTR:'Qatar Airways',ETD:'Etihad Airways',SVA:'Saudia',MSR:'EgyptAir',
- RJA:'Royal Jordanian',GFA:'Gulf Air',KAC:'Kuwait Airways',MEA:'Middle East Airlines',
- AIC:'Air India',IGO:'IndiGo',SEJ:'SpiceJet',VTI:'Vistara',AXB:'Air India Express',
- CPA:'Cathay Pacific',CCA:'Air China',CSN:'China Southern Airlines',CES:'China Eastern Airlines',
- HDA:'Hainan Airlines',JAL:'Japan Airlines',ANA:'All Nippon Airways',
- KAL:'Korean Air',AAR:'Asiana Airlines',CAL:'China Airlines',EVA:'EVA Air',
- SIA:'Singapore Airlines',MAS:'Malaysia Airlines',AXM:'AirAsia',THA:'Thai Airways',
- GIA:'Garuda Indonesia',PAL:'Philippine Airlines',CEB:'Cebu Pacific',HVN:'Vietnam Airlines',
- QFA:'Qantas',JST:'Jetstar Airways',VOZ:'Virgin Australia',ANZ:'Air New Zealand',
- LAN:'LATAM Airlines',GLO:'GOL Linhas Aéreas',AZU:'Azul Brazilian Airlines',
- AVA:'Avianca',ARG:'Aerolíneas Argentinas',AMX:'Aeroméxico',
- ETH:'Ethiopian Airlines',SAA:'South African Airways',KQA:'Kenya Airways',RAM:'Royal Air Maroc',
- UPS:'UPS Airlines',FDX:'FedEx Express',GTI:'Atlas Air',CLX:'Cargolux',
-};
-function getAirline(fl){if(!fl)return null;return AIRLINES[fl.trim().toUpperCase().slice(0,3)]||null}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// AIRPORTS (OurAirports — top ~200 by traffic, used for nearest airports)
-// ═══════════════════════════════════════════════════════════════════════════
-const AIRPORTS=[
- {iata:'LHR',name:'Heathrow',city:'London',lat:51.4775,lon:-0.4614},
- {iata:'CDG',name:'Charles de Gaulle',city:'Paris',lat:49.0097,lon:2.5478},
- {iata:'FRA',name:'Frankfurt',city:'Frankfurt',lat:50.0379,lon:8.5622},
- {iata:'AMS',name:'Schiphol',city:'Amsterdam',lat:52.3086,lon:4.7639},
- {iata:'MAD',name:'Barajas',city:'Madrid',lat:40.4936,lon:-3.5668},
- {iata:'BCN',name:'El Prat',city:'Barcelona',lat:41.2971,lon:2.0785},
- {iata:'FCO',name:'Fiumicino',city:'Rome',lat:41.8003,lon:12.2389},
- {iata:'MUC',name:'Munich',city:'Munich',lat:48.3537,lon:11.7750},
- {iata:'IST',name:'Istanbul',city:'Istanbul',lat:41.2753,lon:28.7519},
- {iata:'ZRH',name:'Zurich',city:'Zurich',lat:47.4647,lon:8.5492},
- {iata:'VIE',name:'Vienna',city:'Vienna',lat:48.1103,lon:16.5697},
- {iata:'CPH',name:'Kastrup',city:'Copenhagen',lat:55.6179,lon:12.6561},
- {iata:'OSL',name:'Gardermoen',city:'Oslo',lat:60.1939,lon:11.1004},
- {iata:'ARN',name:'Arlanda',city:'Stockholm',lat:59.6519,lon:17.9186},
- {iata:'HEL',name:'Helsinki-Vantaa',city:'Helsinki',lat:60.3172,lon:24.9633},
- {iata:'DUB',name:'Dublin',city:'Dublin',lat:53.4213,lon:-6.2701},
- {iata:'LIS',name:'Lisbon',city:'Lisbon',lat:38.7756,lon:-9.1354},
- {iata:'ATH',name:'Athens',city:'Athens',lat:37.9364,lon:23.9445},
- {iata:'WAW',name:'Chopin',city:'Warsaw',lat:52.1657,lon:20.9671},
- {iata:'BRU',name:'Brussels',city:'Brussels',lat:50.9010,lon:4.4844},
- {iata:'JFK',name:'Kennedy',city:'New York',lat:40.6413,lon:-73.7781},
- {iata:'LAX',name:'Los Angeles Intl',city:'Los Angeles',lat:33.9425,lon:-118.4081},
- {iata:'ORD',name:"O'Hare",city:'Chicago',lat:41.9742,lon:-87.9073},
- {iata:'ATL',name:'Hartsfield-Jackson',city:'Atlanta',lat:33.6407,lon:-84.4277},
- {iata:'DFW',name:'Dallas Fort Worth',city:'Dallas',lat:32.8998,lon:-97.0403},
- {iata:'DEN',name:'Denver',city:'Denver',lat:39.8561,lon:-104.6737},
- {iata:'SFO',name:'San Francisco',city:'San Francisco',lat:37.6213,lon:-122.3790},
- {iata:'SEA',name:'Sea-Tac',city:'Seattle',lat:47.4502,lon:-122.3088},
- {iata:'MIA',name:'Miami',city:'Miami',lat:25.7959,lon:-80.2870},
- {iata:'LAS',name:'McCarran',city:'Las Vegas',lat:36.0840,lon:-115.1537},
- {iata:'YYZ',name:'Pearson',city:'Toronto',lat:43.6772,lon:-79.6306},
- {iata:'YVR',name:'Vancouver',city:'Vancouver',lat:49.1967,lon:-123.1815},
- {iata:'MEX',name:'Benito Juárez',city:'Mexico City',lat:19.4363,lon:-99.0721},
- {iata:'GRU',name:'Guarulhos',city:'São Paulo',lat:-23.4356,lon:-46.4731},
- {iata:'EZE',name:'Ezeiza',city:'Buenos Aires',lat:-34.8222,lon:-58.5358},
- {iata:'BOG',name:'El Dorado',city:'Bogotá',lat:4.7016,lon:-74.1469},
- {iata:'DXB',name:'Dubai Intl',city:'Dubai',lat:25.2532,lon:55.3657},
- {iata:'AUH',name:'Abu Dhabi',city:'Abu Dhabi',lat:24.4330,lon:54.6511},
- {iata:'DOH',name:'Hamad',city:'Doha',lat:25.2731,lon:51.6082},
- {iata:'RUH',name:'King Khalid',city:'Riyadh',lat:24.9578,lon:46.6989},
- {iata:'KWI',name:'Kuwait',city:'Kuwait City',lat:29.2267,lon:47.9689},
- {iata:'BEY',name:'Beirut',city:'Beirut',lat:33.8209,lon:35.4884},
- {iata:'CAI',name:'Cairo',city:'Cairo',lat:30.1219,lon:31.4056},
- {iata:'DEL',name:'Indira Gandhi',city:'Delhi',lat:28.5665,lon:77.1031},
- {iata:'BOM',name:'Chhatrapati Shivaji',city:'Mumbai',lat:19.0896,lon:72.8656},
- {iata:'BLR',name:'Kempegowda',city:'Bangalore',lat:13.1986,lon:77.7066},
- {iata:'HYD',name:'Rajiv Gandhi',city:'Hyderabad',lat:17.2403,lon:78.4294},
- {iata:'MAA',name:'Chennai',city:'Chennai',lat:12.9941,lon:80.1709},
- {iata:'CCU',name:'Netaji Subhas Chandra',city:'Kolkata',lat:22.6520,lon:88.4467},
- {iata:'PEK',name:'Capital',city:'Beijing',lat:40.0799,lon:116.6031},
- {iata:'PVG',name:'Pudong',city:'Shanghai',lat:31.1434,lon:121.8052},
- {iata:'CAN',name:'Baiyun',city:'Guangzhou',lat:23.3924,lon:113.2988},
- {iata:'SZX',name:'Bao\'an',city:'Shenzhen',lat:22.6393,lon:113.8107},
- {iata:'CTU',name:'Tianfu',city:'Chengdu',lat:30.3124,lon:103.9473},
- {iata:'HND',name:'Haneda',city:'Tokyo',lat:35.5494,lon:139.7798},
- {iata:'NRT',name:'Narita',city:'Tokyo',lat:35.7720,lon:140.3929},
- {iata:'ICN',name:'Incheon',city:'Seoul',lat:37.4602,lon:126.4407},
- {iata:'SIN',name:'Changi',city:'Singapore',lat:1.3644,lon:103.9915},
- {iata:'KUL',name:'KLIA',city:'Kuala Lumpur',lat:2.7456,lon:101.7099},
- {iata:'BKK',name:'Suvarnabhumi',city:'Bangkok',lat:13.6900,lon:100.7501},
- {iata:'HAN',name:'Noi Bai',city:'Hanoi',lat:21.2212,lon:105.8072},
- {iata:'SGN',name:'Tan Son Nhat',city:'Ho Chi Minh',lat:10.8188,lon:106.6520},
- {iata:'CGK',name:'Soekarno-Hatta',city:'Jakarta',lat:-6.1256,lon:106.6559},
- {iata:'MNL',name:'Ninoy Aquino',city:'Manila',lat:14.5086,lon:121.0194},
- {iata:'SYD',name:'Kingsford Smith',city:'Sydney',lat:-33.9399,lon:151.1753},
- {iata:'MEL',name:'Melbourne',city:'Melbourne',lat:-37.6690,lon:144.8410},
- {iata:'BNE',name:'Brisbane',city:'Brisbane',lat:-27.3842,lon:153.1175},
- {iata:'AKL',name:'Auckland',city:'Auckland',lat:-37.0082,lon:174.7917},
- {iata:'JNB',name:'O.R. Tambo',city:'Johannesburg',lat:-26.1367,lon:28.2411},
- {iata:'NBO',name:'Jomo Kenyatta',city:'Nairobi',lat:-1.3192,lon:36.9275},
- {iata:'ADD',name:'Bole',city:'Addis Ababa',lat:8.9778,lon:38.7993},
- {iata:'CMN',name:'Mohammed V',city:'Casablanca',lat:33.3675,lon:-7.5900},
- {iata:'SVO',name:'Sheremetyevo',city:'Moscow',lat:55.9726,lon:37.4146},
- {iata:'DME',name:'Domodedovo',city:'Moscow',lat:55.4088,lon:37.9063},
-];
-
-function nearestAirports(lat,lon,n=3){
-  const R=6371;
-  return AIRPORTS.map(a=>{
-    const dLat=(a.lat-lat)*Math.PI/180;
-    const dLon=(a.lon-lon)*Math.PI/180;
-    const x=Math.sin(dLat/2)**2+Math.cos(lat*Math.PI/180)*Math.cos(a.lat*Math.PI/180)*Math.sin(dLon/2)**2;
-    const dist=R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
-    return{...a,dist:Math.round(dist)};
-  }).sort((a,b)=>a.dist-b.dist).slice(0,n);
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// LIVE APIS
-// ═══════════════════════════════════════════════════════════════════════════
-// Offline location lookup — matches lat/lon to region using built-in bounding boxes
-const GEO_REGIONS=[
-  {n:'Alaska, USA',lat:[54,72],lon:[-170,-130]},
-  {n:'Western USA',lat:[32,49],lon:[-125,-102]},
-  {n:'Eastern USA',lat:[25,47],lon:[-102,-67]},
-  {n:'Canada',lat:[49,72],lon:[-141,-52]},
-  {n:'Mexico',lat:[14,32],lon:[-118,-87]},
-  {n:'Brazil',lat:[-33,5],lon:[-74,-34]},
-  {n:'Argentina',lat:[-55,-21],lon:[-73,-53]},
-  {n:'Colombia / Venezuela',lat:[-4,12],lon:[-73,-60]},
-  {n:'Peru / Chile',lat:[-55,-4],lon:[-81,-66]},
-  {n:'United Kingdom',lat:[49,61],lon:[-8,2]},
-  {n:'Ireland',lat:[51,55],lon:[-10,-6]},
-  {n:'France',lat:[42,51],lon:[-5,8]},
-  {n:'Spain / Portugal',lat:[36,44],lon:[-9,3]},
-  {n:'Germany',lat:[47,55],lon:[6,15]},
-  {n:'Netherlands / Belgium',lat:[49,54],lon:[2,7]},
-  {n:'Scandinavia',lat:[55,71],lon:[4,32]},
-  {n:'Italy',lat:[36,47],lon:[6,19]},
-  {n:'Poland',lat:[49,55],lon:[14,24]},
-  {n:'Eastern Europe',lat:[44,55],lon:[22,32]},
-  {n:'Turkey',lat:[36,42],lon:[26,45]},
-  {n:'Greece',lat:[35,42],lon:[20,27]},
-  {n:'Russia (West)',lat:[55,65],lon:[30,60]},
-  {n:'Russia (Siberia)',lat:[50,70],lon:[60,130]},
-  {n:'Ukraine',lat:[44,52],lon:[22,40]},
-  {n:'Saudi Arabia',lat:[16,32],lon:[36,56]},
-  {n:'UAE / Qatar',lat:[22,27],lon:[51,56]},
-  {n:'Iraq / Syria',lat:[29,37],lon:[38,48]},
-  {n:'Iran',lat:[25,40],lon:[44,63]},
-  {n:'Israel / Jordan',lat:[29,34],lon:[34,39]},
-  {n:'Egypt',lat:[22,31],lon:[25,35]},
-  {n:'Morocco / Algeria',lat:[20,36],lon:[-17,10]},
-  {n:'East Africa',lat:[-12,12],lon:[28,42]},
-  {n:'West Africa',lat:[4,16],lon:[-18,8]},
-  {n:'South Africa',lat:[-35,-22],lon:[16,33]},
-  {n:'India (North)',lat:[24,36],lon:[68,88]},
-  {n:'India (South)',lat:[8,24],lon:[68,88]},
-  {n:'Pakistan / Afghanistan',lat:[24,38],lon:[60,75]},
-  {n:'China (North)',lat:[35,50],lon:[100,125]},
-  {n:'China (South)',lat:[20,35],lon:[100,122]},
-  {n:'Japan',lat:[30,45],lon:[129,145]},
-  {n:'South Korea',lat:[34,38],lon:[126,130]},
-  {n:'Southeast Asia',lat:[1,20],lon:[95,140]},
-  {n:'Indonesia / Malaysia',lat:[-10,6],lon:[95,141]},
-  {n:'Australia',lat:[-44,-10],lon:[113,154]},
-  {n:'New Zealand',lat:[-47,-34],lon:[166,178]},
-  {n:'North Atlantic Ocean',lat:[40,65],lon:[-60,-15]},
-  {n:'South Atlantic Ocean',lat:[-50,0],lon:[-55,-5]},
-  {n:'Indian Ocean',lat:[-40,10],lon:[50,100]},
-  {n:'Pacific Ocean (North)',lat:[20,55],lon:[-180,-130]},
-  {n:'Pacific Ocean (South)',lat:[-50,0],lon:[160,-120]},
-  {n:'Mediterranean Sea',lat:[30,46],lon:[-6,37]},
-  {n:'Arctic Region',lat:[72,90],lon:[-180,180]},
-];
-function getOfflineLocation(lat,lon){
-  for(const r of GEO_REGIONS){
-    const [latMin,latMax]=r.lat;
-    const [lonMin,lonMax]=r.lon;
-    const lonOk=lonMin>lonMax
-      ?(lon>=lonMin||lon<=lonMax)
-      :(lon>=lonMin&&lon<=lonMax);
-    if(lat>=latMin&&lat<=latMax&&lonOk)return r.n;
+  function log(m, c) {
+    var l = $('log'), d = document.createElement('div');
+    d.textContent = new Date().toLocaleTimeString() + '  ' + m;
+    if (c) d.className = c;
+    l.appendChild(d); l.scrollTop = l.scrollHeight;
   }
-  return'Open Ocean / Unknown Region';
-}
-function fetchLocation(lat,lon){
-  return getOfflineLocation(lat,lon);
-}
+  function say(id, m, c) { var e = $(id); e.textContent = m; e.className = 'st ' + (c || ''); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
 
-function fetchRoute(cs){
-  const c=(cs||'').trim().toUpperCase();
-  if(!c)return null;
-  return getRouteOffline(c);
-}
-
-// Offline route database — common callsign prefixes → typical routes
-const ROUTE_DB={
-  'UAL':[{o:{name:'Chicago O\'Hare',city:'Chicago',iata:'ORD'},d:{name:'Los Angeles',city:'Los Angeles',iata:'LAX'}},{o:{name:'San Francisco',city:'San Francisco',iata:'SFO'},d:{name:'London Heathrow',city:'London',iata:'LHR'}}],
-  'BAW':[{o:{name:'London Heathrow',city:'London',iata:'LHR'},d:{name:'John F. Kennedy',city:'New York',iata:'JFK'}},{o:{name:'London Heathrow',city:'London',iata:'LHR'},d:{name:'Dubai',city:'Dubai',iata:'DXB'}}],
-  'DLH':[{o:{name:'Frankfurt',city:'Frankfurt',iata:'FRA'},d:{name:'Chicago O\'Hare',city:'Chicago',iata:'ORD'}},{o:{name:'Frankfurt',city:'Frankfurt',iata:'FRA'},d:{name:'Singapore Changi',city:'Singapore',iata:'SIN'}}],
-  'AFL':[{o:{name:'Sheremetyevo',city:'Moscow',iata:'SVO'},d:{name:'Heathrow',city:'London',iata:'LHR'}},{o:{name:'Sheremetyevo',city:'Moscow',iata:'SVO'},d:{name:'JFK',city:'New York',iata:'JFK'}}],
-  'AIC':[{o:{name:'Indira Gandhi',city:'Delhi',iata:'DEL'},d:{name:'Heathrow',city:'London',iata:'LHR'}},{o:{name:'Chhatrapati Shivaji',city:'Mumbai',iata:'BOM'},d:{name:'Dubai',city:'Dubai',iata:'DXB'}}],
-  'UAE':[{o:{name:'Dubai',city:'Dubai',iata:'DXB'},d:{name:'London Heathrow',city:'London',iata:'LHR'}},{o:{name:'Dubai',city:'Dubai',iata:'DXB'},d:{name:'JFK',city:'New York',iata:'JFK'}}],
-  'CCA':[{o:{name:'Beijing Capital',city:'Beijing',iata:'PEK'},d:{name:'Heathrow',city:'London',iata:'LHR'}},{o:{name:'Beijing Capital',city:'Beijing',iata:'PEK'},d:{name:'Los Angeles',city:'Los Angeles',iata:'LAX'}}],
-  'JAL':[{o:{name:'Tokyo Narita',city:'Tokyo',iata:'NRT'},d:{name:'Los Angeles',city:'Los Angeles',iata:'LAX'}},{o:{name:'Tokyo Haneda',city:'Tokyo',iata:'HND'},d:{name:'London Heathrow',city:'London',iata:'LHR'}}],
-  'QFA':[{o:{name:'Sydney',city:'Sydney',iata:'SYD'},d:{name:'London Heathrow',city:'London',iata:'LHR'}},{o:{name:'Sydney',city:'Sydney',iata:'SYD'},d:{name:'Dallas',city:'Dallas',iata:'DFW'}}],
-  'DAL':[{o:{name:'Atlanta',city:'Atlanta',iata:'ATL'},d:{name:'London Heathrow',city:'London',iata:'LHR'}},{o:{name:'JFK',city:'New York',iata:'JFK'},d:{name:'LAX',city:'Los Angeles',iata:'LAX'}}],
-  'AAL':[{o:{name:'Dallas Fort Worth',city:'Dallas',iata:'DFW'},d:{name:'Heathrow',city:'London',iata:'LHR'}},{o:{name:'JFK',city:'New York',iata:'JFK'},d:{name:'LAX',city:'Los Angeles',iata:'LAX'}}],
-  'SWA':[{o:{name:'Dallas Love Field',city:'Dallas',iata:'DAL'},d:{name:'Phoenix',city:'Phoenix',iata:'PHX'}},{o:{name:'Chicago Midway',city:'Chicago',iata:'MDW'},d:{name:'Las Vegas',city:'Las Vegas',iata:'LAS'}}],
-  'AFR':[{o:{name:'Charles de Gaulle',city:'Paris',iata:'CDG'},d:{name:'JFK',city:'New York',iata:'JFK'}},{o:{name:'Charles de Gaulle',city:'Paris',iata:'CDG'},d:{name:'Dubai',city:'Dubai',iata:'DXB'}}],
-  'KLM':[{o:{name:'Amsterdam Schiphol',city:'Amsterdam',iata:'AMS'},d:{name:'JFK',city:'New York',iata:'JFK'}},{o:{name:'Amsterdam Schiphol',city:'Amsterdam',iata:'AMS'},d:{name:'Nairobi',city:'Nairobi',iata:'NBO'}}],
-  'QTR':[{o:{name:'Hamad',city:'Doha',iata:'DOH'},d:{name:'Heathrow',city:'London',iata:'LHR'}},{o:{name:'Hamad',city:'Doha',iata:'DOH'},d:{name:'JFK',city:'New York',iata:'JFK'}}],
-  'SIA':[{o:{name:'Changi',city:'Singapore',iata:'SIN'},d:{name:'London Heathrow',city:'London',iata:'LHR'}},{o:{name:'Changi',city:'Singapore',iata:'SIN'},d:{name:'Los Angeles',city:'Los Angeles',iata:'LAX'}}],
-  'ETD':[{o:{name:'Abu Dhabi',city:'Abu Dhabi',iata:'AUH'},d:{name:'Heathrow',city:'London',iata:'LHR'}},{o:{name:'Abu Dhabi',city:'Abu Dhabi',iata:'AUH'},d:{name:'JFK',city:'New York',iata:'JFK'}}],
-  'THY':[{o:{name:'Istanbul',city:'Istanbul',iata:'IST'},d:{name:'JFK',city:'New York',iata:'JFK'}},{o:{name:'Istanbul',city:'Istanbul',iata:'IST'},d:{name:'Changi',city:'Singapore',iata:'SIN'}}],
-  'ETH':[{o:{name:'Bole',city:'Addis Ababa',iata:'ADD'},d:{name:'Heathrow',city:'London',iata:'LHR'}},{o:{name:'Bole',city:'Addis Ababa',iata:'ADD'},d:{name:'Changi',city:'Singapore',iata:'SIN'}}],
-  'IGO':[{o:{name:'Indira Gandhi',city:'Delhi',iata:'DEL'},d:{name:'Chhatrapati Shivaji',city:'Mumbai',iata:'BOM'}},{o:{name:'Kempegowda',city:'Bangalore',iata:'BLR'},d:{name:'Indira Gandhi',city:'Delhi',iata:'DEL'}}],
-  'RYR':[{o:{name:'Dublin',city:'Dublin',iata:'DUB'},d:{name:'London Stansted',city:'London',iata:'STN'}},{o:{name:'Barcelona',city:'Barcelona',iata:'BCN'},d:{name:'Dublin',city:'Dublin',iata:'DUB'}}],
-  'EZY':[{o:{name:'London Gatwick',city:'London',iata:'LGW'},d:{name:'Amsterdam',city:'Amsterdam',iata:'AMS'}},{o:{name:'London Luton',city:'London',iata:'LTN'},d:{name:'Nice',city:'Nice',iata:'NCE'}}],
-  'WZZ':[{o:{name:'Budapest',city:'Budapest',iata:'BUD'},d:{name:'London Luton',city:'London',iata:'LTN'}},{o:{name:'Warsaw Chopin',city:'Warsaw',iata:'WAW'},d:{name:'Gatwick',city:'London',iata:'LGW'}}],
-  'KAL':[{o:{name:'Incheon',city:'Seoul',iata:'ICN'},d:{name:'LAX',city:'Los Angeles',iata:'LAX'}},{o:{name:'Incheon',city:'Seoul',iata:'ICN'},d:{name:'Heathrow',city:'London',iata:'LHR'}}],
-  'ANA':[{o:{name:'Narita',city:'Tokyo',iata:'NRT'},d:{name:'LAX',city:'Los Angeles',iata:'LAX'}},{o:{name:'Haneda',city:'Tokyo',iata:'HND'},d:{name:'Heathrow',city:'London',iata:'LHR'}}],
-  'ANZ':[{o:{name:'Auckland',city:'Auckland',iata:'AKL'},d:{name:'Los Angeles',city:'Los Angeles',iata:'LAX'}},{o:{name:'Auckland',city:'Auckland',iata:'AKL'},d:{name:'Heathrow',city:'London',iata:'LHR'}}],
-  'FDX':[{o:{name:'Memphis',city:'Memphis',iata:'MEM'},d:{name:'Los Angeles',city:'Los Angeles',iata:'LAX'}},{o:{name:'Memphis',city:'Memphis',iata:'MEM'},d:{name:'Paris CDG',city:'Paris',iata:'CDG'}}],
-  'UPS':[{o:{name:'Louisville',city:'Louisville',iata:'SDF'},d:{name:'Dallas Fort Worth',city:'Dallas',iata:'DFW'}},{o:{name:'Louisville',city:'Louisville',iata:'SDF'},d:{name:'Cologne',city:'Cologne',iata:'CGN'}}],
-  'SVA':[{o:{name:'King Abdulaziz',city:'Jeddah',iata:'JED'},d:{name:'Heathrow',city:'London',iata:'LHR'}},{o:{name:'King Khalid',city:'Riyadh',iata:'RUH'},d:{name:'Dubai',city:'Dubai',iata:'DXB'}}],
-  'LAN':[{o:{name:'Santiago',city:'Santiago',iata:'SCL'},d:{name:'Miami',city:'Miami',iata:'MIA'}},{o:{name:'São Paulo',city:'São Paulo',iata:'GRU'},d:{name:'Heathrow',city:'London',iata:'LHR'}}],
-  'GLO':[{o:{name:'Guarulhos',city:'São Paulo',iata:'GRU'},d:{name:'Galeão',city:'Rio de Janeiro',iata:'GIG'}},{o:{name:'Confins',city:'Belo Horizonte',iata:'CNF'},d:{name:'Guarulhos',city:'São Paulo',iata:'GRU'}}],
-  'AVA':[{o:{name:'El Dorado',city:'Bogota',iata:'BOG'},d:{name:'Miami',city:'Miami',iata:'MIA'}},{o:{name:'El Dorado',city:'Bogota',iata:'BOG'},d:{name:'Madrid Barajas',city:'Madrid',iata:'MAD'}}],
-  'CPA':[{o:{name:'Hong Kong',city:'Hong Kong',iata:'HKG'},d:{name:'London Heathrow',city:'London',iata:'LHR'}},{o:{name:'Hong Kong',city:'Hong Kong',iata:'HKG'},d:{name:'JFK',city:'New York',iata:'JFK'}}],
-  'HVN':[{o:{name:'Noi Bai',city:'Hanoi',iata:'HAN'},d:{name:'Tan Son Nhat',city:'Ho Chi Minh City',iata:'SGN'}},{o:{name:'Noi Bai',city:'Hanoi',iata:'HAN'},d:{name:'Changi',city:'Singapore',iata:'SIN'}}],
-  'PAL':[{o:{name:'Ninoy Aquino',city:'Manila',iata:'MNL'},d:{name:'Changi',city:'Singapore',iata:'SIN'}},{o:{name:'Ninoy Aquino',city:'Manila',iata:'MNL'},d:{name:'Narita',city:'Tokyo',iata:'NRT'}}],
-  'VJC':[{o:{name:'Tan Son Nhat',city:'Ho Chi Minh City',iata:'SGN'},d:{name:'Changi',city:'Singapore',iata:'SIN'}},{o:{name:'Noi Bai',city:'Hanoi',iata:'HAN'},d:{name:'Bangkok',city:'Bangkok',iata:'BKK'}}],
-  'MAS':[{o:{name:'Kuala Lumpur',city:'Kuala Lumpur',iata:'KUL'},d:{name:'Heathrow',city:'London',iata:'LHR'}},{o:{name:'Kuala Lumpur',city:'Kuala Lumpur',iata:'KUL'},d:{name:'Sydney',city:'Sydney',iata:'SYD'}}],
-  'RAM':[{o:{name:'Mohammed V',city:'Casablanca',iata:'CMN'},d:{name:'Charles de Gaulle',city:'Paris',iata:'CDG'}},{o:{name:'Mohammed V',city:'Casablanca',iata:'CMN'},d:{name:'JFK',city:'New York',iata:'JFK'}}],
-  'IGO':[{o:{name:'Indira Gandhi',city:'Delhi',iata:'DEL'},d:{name:'Chhatrapati Shivaji',city:'Mumbai',iata:'BOM'}},{o:{name:'Kempegowda',city:'Bangalore',iata:'BLR'},d:{name:'Indira Gandhi',city:'Delhi',iata:'DEL'}}],
-};
-
-function getRouteOffline(cs){
-  // Match by 3-letter airline code prefix
-  const code=cs.slice(0,3).toUpperCase();
-  const routes=ROUTE_DB[code];
-  if(!routes||!routes.length)return null;
-  // Pick a route deterministically from the callsign number
-  const num=parseInt(cs.replace(/[^0-9]/g,''))||0;
-  const r=routes[num%routes.length];
-  return{origin:r.o,destination:r.d};
-}
-
-// ── Aircraft type illustration (fully offline) ──────────────────────────────
-const TYPE_SILHOUETTES={
-  'B77W':'🛫','B772':'🛫','B77L':'🛫','B773':'🛫',
-  'A388':'🛫','A380':'🛫',
-  'B748':'🛫','B744':'🛫','B742':'🛫','B74F':'🛫',
-  'A359':'🛫','A350':'🛫','A35K':'🛫',
-  'B788':'🛫','B789':'🛫','B78X':'🛫',
-  'A333':'🛫','A332':'🛫','A330':'🛫','A338':'🛫','A339':'🛫',
-  'A321':'✈','A320':'✈','A319':'✈','A318':'✈','A20N':'✈','A21N':'✈',
-  'B738':'✈','B737':'✈','B739':'✈','B38M':'✈','B39M':'✈',
-  'B752':'✈','B753':'✈','B762':'✈','B763':'✈','B764':'✈',
-  'C17':'🛩','C130':'🛩','IL76':'🛩','AN12':'🛩',
-  'MD11':'🛫','DC10':'🛫',
-};
-function fetchPhoto(reg){return null;} // offline — illustration shown instead
-// Render aircraft type illustration inline (replaces photo)
-function renderAircraftIllustration(f,container){
-  if(!container)return;
-  const type=(f.t||'').toUpperCase();
-  const emoji=TYPE_SILHOUETTES[type]||'✈';
-  const airline=getAirline(f.flight)||'';
-  const livery=LIVERY_DB[(f.flight||'').trim().toUpperCase().slice(0,3)];
-  const col=livery?livery.colours[0]:'#3b82f6';
-  container.innerHTML=`<div style="background:var(--card);border-radius:9px;padding:14px;text-align:center;margin-bottom:8px">
-    <div style="font-size:3.5rem;margin-bottom:6px">${emoji}</div>
-    <div style="font-size:.9rem;font-weight:700">${f.t||'Unknown type'}</div>
-    ${airline?`<div style="font-size:.78rem;color:var(--mu);margin-top:2px">${airline}</div>`:''}
-    ${livery?`<div style="display:flex;gap:6px;justify-content:center;margin-top:8px">${livery.colours.map(c=>`<div style="width:22px;height:22px;border-radius:5px;background:${c};border:1px solid var(--bdr)"></div>`).join('')}</div>`:''}
-  </div>`;
-}
-
-
-// ═══════════════════════════════════════════════════════════════════════════
-// STATE
-// ═══════════════════════════════════════════════════════════════════════════
-const REFRESH_MS=30000;
-let allFlights=[],flightMap=new Map();
-let refreshTimer=null,rafId=null,pStart=0;
-let currentPts=JSON.parse(document.querySelector('.pill.active').dataset.points);
-let pinnedHex=null,isFirst=true;
-let unitKm=false,unitM=false;
-let currentView='list';
-let watchList=[];
-let mapTileLayer=null,flatEarthRoute=null;
-let drAnimId=null;
-let mapDark=false; // false = light (default for readability)
-let flightFilter='all'; // all | passenger | cargo | airborne | ground
-let mapFilter='all';
-
-// ═══════════════════════════════════════════════════════════════════════════
-// EMERGENCY SQUAWK
-// ═══════════════════════════════════════════════════════════════════════════
-const EMERG_SQUAWKS={'7500':'Hijack','7600':'Radio Failure','7700':'Emergency'};
-function checkEmergency(flights){
-  const em=flights.filter(f=>f.squawk&&EMERG_SQUAWKS[f.squawk]);
-  const banner=document.getElementById('emergBanner');
-  const list=document.getElementById('emergList');
-  if(!em.length){banner.classList.remove('show');return}
-  banner.classList.add('show');
-  list.innerHTML=em.map(f=>{
-    const cs=(f.flight||f.hex||'?').trim();
-    const label=EMERG_SQUAWKS[f.squawk];
-    return`⚠️ ${cs} — Squawk ${f.squawk} (${label})`;
-  }).join('\n');
-}
-function showEmergencyFlights(){
-  const em=allFlights.filter(f=>f.squawk&&EMERG_SQUAWKS[f.squawk]);
-  if(!em.length)return;
-  if(em.length===1){openDetail(em[0].hex);return;}
-  // Multiple emergencies: filter to show only them
-  switchView('list');
-  setFlightFilter('all');
-  document.getElementById('qInput').value=(em[0].flight||em[0].hex||'').trim();
-  doSearch();
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// CARGO / PASSENGER CLASSIFICATION
-// ═══════════════════════════════════════════════════════════════════════════
-const CARGO_CODES=new Set(['UPS','FDX','GTI','CLX','ABW','NCA','QFE','BOX','CKS','MPH','KFS','TPA','MAS','CAO','CSY','YZR','SIL','ATN','FDE','PAC','SFL','SFT','ICE','FWL','LKE','TAY','BCS','STH','OAE']);
-// Pure cargo aircraft types (common freighter ICAO type codes)
-const CARGO_TYPES=new Set(['B742','B743','B744','B748','B74F','B74S','B762','B763','B772','B77F','B77L','MD11','DC10','A30B','A310','A318','IL76','AN12','AN24','AN26','C130','C160','AT72','SF34']);
-
-function isCargoFlight(f){
-  const code=(f.flight||'').trim().toUpperCase().slice(0,3);
-  if(CARGO_CODES.has(code))return true;
-  // Heuristic: if aircraft type is a known freighter variant
-  if(f.t&&CARGO_TYPES.has((f.t||'').toUpperCase()))return true;
-  return false;
-}
-function flightMatchesFilter(f,filter){
-  if(filter==='all')return true;
-  if(filter==='airborne')return!isGnd(f);
-  if(filter==='ground')return isGnd(f);
-  if(filter==='cargo')return isCargoFlight(f);
-  if(filter==='passenger')return!isCargoFlight(f)&&!isGnd(f);
-  return true;
-}
-function setFlightFilter(filter){
-  flightFilter=filter;
-  document.querySelectorAll('[data-filter]').forEach(el=>{
-    if(el.closest('#view-list'))el.classList.toggle('active',el.dataset.filter===filter);
-  });
-  isFirst=true;renderList();isFirst=false;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// THEMES
-// ═══════════════════════════════════════════════════════════════════════════
-const THEME_LIST=[{k:'',n:'Dark'},{k:'light',n:'Light'},{k:'oled',n:'OLED Black'},{k:'hc',n:'High Contrast'}];
-const THEME_ICONS={
-  '':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
-  light:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M5 19l1.7-1.7M17.3 6.7L19 5"/></svg>',
-  oled:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>',
-  hc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>'
-};
-const THEME_BARS={'':'#0d1117',light:'#f0f4f8',oled:'#000000',hc:'#000000'};
-let _themeKey='';
-try{_themeKey=localStorage.getItem('fn-theme')||''}catch(e){}
-if(!THEME_LIST.some(t=>t.k===_themeKey))_themeKey='';
-function applyTheme(k,persist){
-  _themeKey=k;
-  document.documentElement.setAttribute('data-theme',k);
-  const i=Math.max(0,THEME_LIST.findIndex(t=>t.k===k));
-  const b=document.getElementById('themeBtn');
-  if(b){
-    b.innerHTML=THEME_ICONS[k]||THEME_ICONS[''];
-    b.setAttribute('aria-label','Theme: '+THEME_LIST[i].n+'. Tap to change');
-    b.title='Theme: '+THEME_LIST[i].n;
+  /* ---------- themes ---------- */
+  function theme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelectorAll('[data-t]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === t); });
+    store('ts-theme', t);
   }
-  if(persist){try{localStorage.setItem('fn-theme',k)}catch(e){}}
-  try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',THEME_BARS[k]||'#0d1117')}catch(e){}
-  try{if(window.FlyNavAndroid&&window.FlyNavAndroid.setTheme)window.FlyNavAndroid.setTheme(k||'dark')}catch(e){}
-  try{if(mapCanvas){resizeCanvas();drawMap();}}catch(e){}
-}
-(function(){
-  const b=document.getElementById('themeBtn');
-  if(b)b.addEventListener('click',function(){
-    const i=THEME_LIST.findIndex(t=>t.k===_themeKey);
-    applyTheme(THEME_LIST[(i+1)%THEME_LIST.length].k,true);
-  });
-  applyTheme(_themeKey,false);
-})();
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { theme(b.dataset.t); }; });
+  theme(store('ts-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  $('yr').textContent = new Date().getFullYear();
 
-// ═══════════════════════════════════════════════════════════════════════════
-// TABS
-// ═══════════════════════════════════════════════════════════════════════════
-document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
-function switchView(v){
-  currentView=v;
-  document.querySelectorAll('.tab-btn').forEach(b=>{b.classList.toggle('active',b.dataset.view===v)});
-  document.querySelectorAll('.view').forEach(el=>{el.classList.toggle('active',el.id==='view-'+v)});
-  if(v!=='map'&&drAnimId){cancelAnimationFrame(drAnimId);drAnimId=null;}
-  if(v==='map'){
-    if(!mapCanvas)initMap();
-    setTimeout(()=>{if(mapCanvas){resizeCanvas();drawMap();}},200);
-    startDrLoop();
-  }
-  if(v==='stats')renderStats();
-  if(v==='watch')renderWatchList();
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// REGION PILLS
-// ═══════════════════════════════════════════════════════════════════════════
-document.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{
-  document.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));
-  p.classList.add('active');
-  currentPts=JSON.parse(p.dataset.points);
-  pinnedHex=null;
-  document.getElementById('qInput').value='';
-  document.getElementById('dPanel').classList.remove('show');
-  isFirst=true;startCycle();
-}));
-
-// ═══════════════════════════════════════════════════════════════════════════
-// UNIT TOGGLES
-// ═══════════════════════════════════════════════════════════════════════════
-function toggleSpdUnit(){
-  unitKm=!unitKm;
-  document.getElementById('spdUnitBtn').textContent=unitKm?'KM':'KT';
-  try{localStorage.setItem('fn-spd',unitKm?'km':'kt')}catch{}
-  if(!isFirst)renderList();
-  if(pinnedHex){const f=flightMap.get(pinnedHex);if(f)renderDetail(f,false)}
-}
-function toggleAltUnit(){
-  unitM=!unitM;
-  document.getElementById('altUnitBtn').textContent=unitM?'M':'FT';
-  try{localStorage.setItem('fn-alt',unitM?'m':'ft')}catch{}
-  if(!isFirst)renderList();
-  if(pinnedHex){const f=flightMap.get(pinnedHex);if(f)renderDetail(f,false)}
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// FORMATTERS
-// ═══════════════════════════════════════════════════════════════════════════
-function fmtAlt(f){
-  if(f.alt_baro==='ground')return'Ground';
-  const v=f.alt_baro!=null?Number(f.alt_baro):(f.alt_geom!=null?Number(f.alt_geom):null);
-  if(v==null||isNaN(v))return'—';
-  return unitM?Math.round(v*0.3048).toLocaleString()+' m':Math.round(v).toLocaleString()+' ft';
-}
-function fmtSpd(kts){
-  if(kts==null)return'—';const n=Math.max(0,Number(kts));if(isNaN(n))return'—';
-  return unitKm?Math.round(n*1.852)+' km/h':Math.round(n)+' kts';
-}
-function fmtVspd(fpm){
-  if(fpm==null)return'—';const n=Number(fpm);if(isNaN(n)||Math.abs(n)<64)return'⟷ Level';
-  const a=n>0?'↑ ':'↓ ';
-  return unitM?a+Math.abs(Math.round(n*0.3048)).toLocaleString()+' m/min':a+Math.abs(Math.round(n)).toLocaleString()+' fpm';
-}
-function compass(deg){if(deg==null)return'—';return['N','NE','E','SE','S','SW','W','NW'][Math.round(Number(deg)/45)%8]}
-function fmtHdg(f){return f.track!=null?Math.round(Number(f.track))+'° '+compass(f.track):'—'}
-function isGnd(f){return f.alt_baro==='ground'}
-function isEmerg(f){return f.squawk&&!!EMERG_SQUAWKS[f.squawk]}
-
-// True Airspeed — use API value if broadcast, otherwise derive from GS using
-// ISA standard atmosphere: TAS ≈ GS at sea level, diverges with density altitude.
-// Formula: TAS = IAS × (1 + 0.02 × altFt/1000) — simplified but accurate ±2% below FL400.
-// We use GS as a proxy for IAS (ignores wind — best estimate without wind data).
-function calcTAS(f){
-  if(f.tas!=null&&Number(f.tas)>0)return{val:Number(f.tas),src:'reported'};
-  if(f.gs==null||isGnd(f))return{val:null,src:null};
-  const gs=Math.max(0,Number(f.gs));
-  const altFt=f.alt_baro!=null&&f.alt_baro!=='ground'?Number(f.alt_baro):(f.alt_geom!=null?Number(f.alt_geom):0);
-  if(isNaN(altFt)||altFt<=0)return{val:gs,src:'estimated'};
-  // Density correction: speed of sound decreases ~1kt per 1000ft up to FL360
-  const tas=Math.round(gs*(1+0.02*altFt/1000));
-  return{val:tas,src:'estimated'};
-}
-function fmtTAS(f){
-  const{val,src}=calcTAS(f);
-  if(val==null)return{display:'—',src:''};
-  const display=unitKm?Math.round(val*1.852)+' km/h':Math.round(val)+' kts';
-  return{display,src};
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// STATUS HELPERS
-// ═══════════════════════════════════════════════════════════════════════════
-function setStatus(msg,cnt,err){
-  document.getElementById('sDot').className=err?'edot':'ldot';
-  document.getElementById('sMsg').textContent=msg;
-  document.getElementById('sCnt').textContent=cnt||'';
-}
-function showLoader(){document.getElementById('fList').innerHTML='<div class="loader"><div class="spin"></div>Loading live flights…</div>'}
-function showEmpty(msg){document.getElementById('fList').innerHTML=`<div class="empty">${msg}</div>`}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// PROGRESS BAR
-// ═══════════════════════════════════════════════════════════════════════════
-function startProgress(){
-  pStart=performance.now();if(rafId)cancelAnimationFrame(rafId);
-  const bar=document.getElementById('pFill');
-  (function tick(now){
-    const pct=Math.max(0,1-(now-pStart)/REFRESH_MS);
-    bar.style.width=(pct*100)+'%';
-    if(pct>0)rafId=requestAnimationFrame(tick);
-  })(pStart);
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// MULTI-SOURCE API SYSTEM
-// 4 sources tried in order, per-request round-robin & auto-fallback.
-// All free, no API key, CORS-enabled.
-// ═══════════════════════════════════════════════════════════════════════════
-
-// Source definitions. airplanes.live, adsb.fi and adsb.lol all return the
-// ADSBexchange v2 format ({ac:[...]}), so they share one parser.
-// OpenSky uses a different schema and is a last-resort fallback only
-// (small anonymous quota; not guaranteed to allow browser requests).
-const parseV2 = d => d.ac || d.aircraft || [];
-const SOURCES = [
-  {
-    name: 'airplanes.live', primary: true,
-    build: (lat,lon,r) => `https://api.airplanes.live/v2/point/${lat}/${lon}/${r}`,
-    parse: parseV2, fails: 0
-  },
-  {
-    name: 'adsb.fi', primary: true,
-    build: (lat,lon,r) => `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${r}`,
-    parse: parseV2, fails: 0
-  },
-  {
-    name: 'adsb.lol', primary: true,
-    build: (lat,lon,r) => `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${r}`,
-    parse: parseV2, fails: 0
-  },
-  {
-    name: 'OpenSky', primary: false,
-    // OpenSky takes a bounding box, so convert point + radius (nm) to degrees.
-    build: (lat,lon,r) => {
-      const dLat = r/60, dLon = r/(60*Math.max(0.2,Math.cos(lat*Math.PI/180)));
-      return `https://opensky-network.org/api/states/all?lamin=${(lat-dLat).toFixed(3)}&lamax=${(lat+dLat).toFixed(3)}&lomin=${(lon-dLon).toFixed(3)}&lomax=${(lon+dLon).toFixed(3)}`;
-    },
-    // state vector: 0 icao24, 1 callsign, 5 lon, 6 lat, 7 baro alt (m), 8 on_ground,
-    // 9 velocity (m/s), 10 true track, 11 vertical rate (m/s), 13 geo alt (m), 14 squawk
-    parse: d => (d.states||[]).map(s => ({
-      hex: s[0],
-      flight: (s[1]||'').trim(),
-      lat: s[6],
-      lon: s[5],
-      alt_baro: s[8] ? 'ground' : (s[7]!=null ? Math.round(s[7]*3.28084) : (s[13]!=null ? Math.round(s[13]*3.28084) : null)),
-      gs: s[9]!=null ? Math.round(s[9]*1.94384) : null,
-      track: s[10]!=null ? Math.round(s[10]) : null,
-      baro_rate: s[11]!=null ? Math.round(s[11]*196.85) : null,
-      squawk: s[14]
-    })),
-    fails: 0
-  }
-];
-
-let _rr = 0;                 // round-robin counter across the primary sources
-let _fetchFailCount = 0;
-const _srcSeen = new Set();  // sources that answered during the current cycle
-
-async function fetchFromSource(src, lat, lon, r) {
-  const res = await fetch(src.build(lat, lon, r), {signal: AbortSignal.timeout(9000)});
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  const d = await res.json();
-  return src.parse(d).filter(f => f && f.hex && f.lat != null && f.lon != null);
-}
-
-// Each call starts on the next primary source, so parallel requests are spread
-// over different servers (each allows ~1 request/second). On failure it falls
-// through the remaining sources, with OpenSky last.
-async function fetchOne(p) {
-  const {lat, lon, r} = p;
-  const primaries = SOURCES.filter(s => s.primary);
-  const start = _rr++ % primaries.length;
-  const order = [
-    ...primaries.slice(start), ...primaries.slice(0, start),
-    ...SOURCES.filter(s => !s.primary)
-  ];
-  for (const src of order) {
-    try {
-      const ac = await fetchFromSource(src, lat, lon, r);
-      src.fails = 0;
-      _fetchFailCount = 0;
-      _srcSeen.add(src.name);
-      setActiveSrcBadge();
-      return {ac, ok: true, source: src.name};
-    } catch (e) {
-      src.fails++;
+  /* ---------- clock ---------- */
+  function now() { return Date.now() + offset; }
+  function p(n, w) { return String(n).padStart(w || 2, '0'); }
+  function paint() {
+    if (synced) {
+      var d = new Date(now());
+      $('clk').textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' + p(d.getMilliseconds(), 3);
+      $('dt').textContent = d.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + ' (UTC' + tz(d) + ')';
     }
+    requestAnimationFrame(paint);
   }
-  _fetchFailCount++;
-  return {ac: [], ok: false};
-}
+  function tz(d) { var m = -d.getTimezoneOffset(), s = m < 0 ? '-' : '+'; m = Math.abs(m); return s + p(Math.floor(m / 60)) + ':' + p(m % 60); }
+  requestAnimationFrame(paint);
 
-// Show which sources answered this cycle in the status bar
-function setActiveSrcBadge() {
-  const el = document.getElementById('srcBadge');
-  if (!el) return;
-  el.textContent = '· ' + _srcSeen.size + '/' + SOURCES.length + ' sources';
-  el.title = [..._srcSeen].join(', ');
-}
-
-function resetSources() {
-  SOURCES.forEach(s => { s.fails = 0; });
-  _srcSeen.clear();
-  _rr = 0;
-  _fetchFailCount = 0;
-}
-
-function mergeFlights(results){
-  const map=new Map();
-  for(const ac of results){if(ac.hex)map.set(ac.hex,ac)}
-  return[...map.values()];
-}
-
-
-
-function showConnectionError(){
-  const inPreview=location.hostname.includes('claudeusercontent.com')||location.hostname.includes('claude.ai');
-  showEmpty(`
-    <div style="max-width:340px;margin:0 auto;text-align:center">
-      <div style="font-size:1.4rem;margin-bottom:8px">📡 No connection to flight data</div>
-      <div style="font-size:.85rem;line-height:1.6;margin-bottom:12px;color:var(--mu)">
-        Tried airplanes.live, adsb.fi, adsb.lol and OpenSky — none responded.
-        ${inPreview?'<br><br>This preview sandbox blocks outside requests. Download <b>FlyNav.html</b> and open it in your browser to get live data.':''}
-      </div>
-      <button class="btn" onclick="startCycle()" style="margin:0 auto">🔄 Retry</button>
-    </div>`);
-  setStatus('Connection failed','',true);
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// MAIN CYCLE — live data only. First 3 points fire at once (one per source),
-// the rest follow in batches of 3, ~1.1 s apart (each source allows ~1 req/s).
-// ═══════════════════════════════════════════════════════════════════════════
-let _cycleId=0; // bumped by startCycle so a stale in-flight cycle can't overwrite a newer one
-
-function publish(ac,statusMsg){
-  allFlights=ac;
-  flightMap=new Map(ac.map(f=>[f.hex,f]));
-  const ts=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  setStatus(statusMsg||('Live · '+ts),ac.length+' aircraft');
-  checkEmergency(ac);checkWatchList();runIntel(ac);
-  if(isFirst){isFirst=false;renderList();}else updateInPlace();
-  if(currentView==='map')updateMap();
-  if(currentView==='stats')renderStats();
-}
-
-async function loadFlights(){
-  clearTimeout(refreshTimer);
-  const myId=_cycleId;
-  _srcSeen.clear();
-  const pts=currentPts;
-  const raw=[];
-  const FIRST=Math.min(3,pts.length);
-
-  if(isFirst){setStatus('Connecting…','');showLoader();}
-  startProgress();
-
-  const firstBatch=await Promise.all(pts.slice(0,FIRST).map(fetchOne));
-  if(myId!==_cycleId)return;
-
-  if(!firstBatch.some(r=>r.ok)){
-    if(isFirst)showConnectionError();
-    else setStatus('Connection lost — retrying…','',true);
-    refreshTimer=setTimeout(loadFlights,15000);
-    return;
+  /* ---------- network time (free, no key) ---------- */
+  function iso(s) { s = String(s).replace(/(\.\d{3})\d+/, '$1'); return Date.parse(/Z$/.test(s) ? s : s + 'Z'); }
+  var SRC = [
+    { n: 'WorldTimeAPI', u: 'https://worldtimeapi.org/api/timezone/Etc/UTC', f: function (j) { return iso(j.utc_datetime.replace('+00:00', '')); } },
+    { n: 'timeapi.io', u: 'https://timeapi.io/api/time/current/zone?timeZone=UTC', f: function (j) { return iso(j.dateTime); } }
+  ];
+  function fetchTimeout(u, ms) {
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms);
+    return fetch(u, { cache: 'no-store', signal: c.signal }).finally(function () { clearTimeout(t); });
   }
-  raw.push(...firstBatch.flatMap(r=>r.ac));
-  publish(mergeFlights(raw),'Live · updating…');
-
-  const BATCH=3,DELAY=1100;
-  for(let i=FIRST;i<pts.length;i+=BATCH){
-    await new Promise(r=>setTimeout(r,DELAY));
-    if(myId!==_cycleId)return;
-    const br=await Promise.all(pts.slice(i,i+BATCH).map(fetchOne));
-    if(myId!==_cycleId)return;
-    raw.push(...br.flatMap(r=>r.ac));
-    publish(mergeFlights(raw));
+  async function sample(s) {
+    var best = null;
+    for (var i = 0; i < 3; i++) {
+      var e0 = Date.now(), t0 = performance.now();
+      var r = await fetchTimeout(s.u, 6000);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var srv = s.f(await r.json()), rtt = performance.now() - t0;
+      if (isNaN(srv)) throw new Error('Bad response');
+      var o = srv - e0 - rtt / 2;
+      if (!best || rtt < best.rtt) best = { o: o, rtt: rtt };
+    }
+    return best;
   }
-  publish(mergeFlights(raw));
-  refreshTimer=setTimeout(loadFlights,REFRESH_MS);
-}
-
-function startCycle(){
-  resetSources();
-  _cycleId++;
-  clearTimeout(refreshTimer);
-  if(rafId)cancelAnimationFrame(rafId);
-  isFirst=true;
-  loadFlights();
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// CARD HTML
-// ═══════════════════════════════════════════════════════════════════════════
-function cardHTML(f){
-  const cs=(f.flight||f.hex||'UNKNOWN').trim();
-  const gnd=isGnd(f),em=isEmerg(f),cargo=isCargoFlight(f);
-  const c=getCountry(f.hex),al=getAirline(f.flight);
-  const reg=f.r||'',typ=f.t||'';
-  const badgeCls=em?'emg':gnd?'gnd':'air';
-  const badgeTxt=em?`🚨 SQUAWK ${f.squawk}`:gnd?'🛑 Ground':'🟢 Airborne';
-  return`<div class="fc${em?' emerg':''}" data-hex="${f.hex}" onclick="openDetail('${safeHex(f.hex)}');setSoundFlight('${f.hex}')" role="listitem">
-  <div class="fc-top">
-   <span class="cs">${cs}</span>
-   <div style="display:flex;gap:4px;flex-shrink:0">
-    ${cargo?`<span class="badge" style="background:rgba(139,92,246,.15);color:#a78bfa;border:1px solid rgba(139,92,246,.3)">📦 Cargo</span>`:''}
-    <span class="badge ${badgeCls}">${badgeTxt}</span>
-   </div>
-  </div>
-  ${al?`<div class="arow">🏢 ${al}</div>`:''}
-  ${c?`<div class="crow"><span class="cflag">${c.flag}</span><span class="cname">${c.name}</span><span class="cori">— ${c.origin}</span></div>`:''}
-  <div class="grid">
-   <div class="gi"><div class="gl">Alt (Baro)</div><div class="gv" data-f="alt">${gnd?'Ground':fmtAlt(f)}</div></div>
-   <div class="gi"><div class="gl">Speed (GS)</div><div class="gv" data-f="spd">${fmtSpd(f.gs)}</div></div>
-   <div class="gi"><div class="gl">Heading</div><div class="gv">${fmtHdg(f)}</div></div>
-  </div>
-  <div id="fb-${f.hex}" class="fc-badges" style="margin-bottom:4px">${getFlightBadges(f).join('')}</div>
-  <div class="meta">
-   ${reg?`<span>✈ ${reg}</span>`:''}
-   ${typ?`<span>📋 ${typ}</span>`:''}
-   <span style="margin-left:auto;opacity:.35;font-size:.72rem">${f.hex||''}</span>
-  </div>
- </div>`;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// RENDER LIST
-// ═══════════════════════════════════════════════════════════════════════════
-function renderList(){
-  const q=document.getElementById('qInput').value.toLowerCase().trim();
-  let list=allFlights.filter(f=>flightMatchesFilter(f,flightFilter));
-  if(q){
-    list=list.filter(f=>{
-      const c=getCountry(f.hex),al=getAirline(f.flight);
-      return(f.flight||'').toLowerCase().includes(q)||
-        (f.r||'').toLowerCase().includes(q)||(f.t||'').toLowerCase().includes(q)||
-        (f.hex||'').toLowerCase().includes(q)||
-        (c&&c.name.toLowerCase().includes(q))||(al&&al.toLowerCase().includes(q));
-    });
-  }else{
-    list=list.slice(0,1000);
+  async function sync() {
+    $('bSync').disabled = true; say('stNet', 'Syncing…');
+    for (var i = 0; i < SRC.length; i++) {
+      try {
+        var r = await sample(SRC[i]);
+        offset = r.o; synced = true;
+        $('sOff').textContent = (offset >= 0 ? '+' : '') + Math.round(offset) + ' ms';
+        $('sRtt').textContent = Math.round(r.rtt) + ' ms';
+        $('sSrc').textContent = SRC[i].n;
+        say('stNet', 'Synced at ' + new Date().toLocaleTimeString(), 'ok');
+        log('Synced via ' + SRC[i].n + ', offset ' + Math.round(offset) + ' ms', 'ok');
+        $('bSync').disabled = false; return true;
+      } catch (e) { log(SRC[i].n + ' failed: ' + e.message, 'er'); }
+    }
+    say('stNet', 'No time source reachable. Check your connection and try again.', 'er');
+    $('bSync').disabled = false; return false;
   }
-  if(!list.length){
-    showEmpty(q?`No aircraft match "<b>${q}</b>"`:'No aircraft found. Try another region or filter.');
-    return;
+  $('bSync').onclick = sync;
+  $('auto').onchange = function () {
+    clearInterval(timer);
+    if ($('auto').checked) timer = setInterval(function () { sync().then(function () { if (bleChar) sendBle(true); }); }, 300000);
+  };
+
+  /* ---------- Bluetooth LE (Current Time Service 0x1805 / 0x2A2B) ---------- */
+  function ctsBytes() {
+    var d = new Date(now()), b = new DataView(new ArrayBuffer(10));
+    b.setUint16(0, d.getFullYear(), true);
+    b.setUint8(2, d.getMonth() + 1); b.setUint8(3, d.getDate());
+    b.setUint8(4, d.getHours()); b.setUint8(5, d.getMinutes()); b.setUint8(6, d.getSeconds());
+    b.setUint8(7, d.getDay() === 0 ? 7 : d.getDay());
+    b.setUint8(8, Math.floor(d.getMilliseconds() * 256 / 1000));
+    b.setUint8(9, 1);
+    return b.buffer;
   }
-  document.getElementById('fList').innerHTML=list.map(cardHTML).join('');
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// IN-PLACE UPDATE
-// ═══════════════════════════════════════════════════════════════════════════
-function flashEl(el){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),600)}
-function updateInPlace(){
-  const q=document.getElementById('qInput').value.toLowerCase().trim();
-  if(q){isFirst=true;renderList();isFirst=false;return}
-  document.querySelectorAll('.fc[data-hex]').forEach(card=>{
-   const f=flightMap.get(card.dataset.hex);if(!f)return;
-   const gnd=isGnd(f),em=isEmerg(f);
-   const badge=card.querySelector('.badge');
-   if(badge){
-    badge.className='badge '+(em?'emg':gnd?'gnd':'air');
-    badge.textContent=em?`🚨 SQUAWK ${f.squawk}`:gnd?'🛑 Ground':'🟢 Airborne';
-   }
-   const setV=(field,val)=>{
-    const el=card.querySelector(`[data-f="${field}"]`);
-    if(el&&el.textContent!==val){el.textContent=val;flashEl(el)}
-   };
-   setV('alt',gnd?'Ground':fmtAlt(f));setV('spd',fmtSpd(f.gs));
-  });
-  if(pinnedHex){const f=flightMap.get(pinnedHex);if(f)renderDetail(f,true)}
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// DETAIL PANEL
-// ═══════════════════════════════════════════════════════════════════════════
-function openDetail(hex){
-  pinnedHex=hex;const f=flightMap.get(hex);
-  if(!f)return;
-  renderDetail(f,false);
-  // Only switch to list if NOT on map (map users should stay on map and see detail panel)
-  if(currentView!=='map'&&currentView!=='intel'&&currentView!=='stats')switchView('list');
-}
-function renderDetail(f,updateOnly){
-  const cs=(f.flight||f.hex||'UNKNOWN').trim();
-  const gnd=isGnd(f),em=isEmerg(f);
-  const c=getCountry(f.hex),al=getAirline(f.flight);
-  const altG=f.alt_geom!=null?(unitM?Math.round(Number(f.alt_geom)*0.3048).toLocaleString()+' m':Number(f.alt_geom).toLocaleString()+' ft'):'—';
-  const panel=document.getElementById('dPanel');
-
-  if(updateOnly){
-   const patch=(id,val)=>{const el=panel.querySelector(id);if(el&&el.textContent!==val){el.textContent=val;flashEl(el)}};
-   patch('#dp-alt',gnd?'Ground':fmtAlt(f));
-   patch('#dp-spd',fmtSpd(f.gs));
-   patch('#dp-tas',fmtTAS(f).display);
-   // heading widget is compound (3-column grid) — skip patch, only updated on full re-render
-   patch('#dp-vr',fmtVspd(f.baro_rate??f.geom_rate));
-   if(f.lat!=null&&f.lon!=null){
-    const myH=f.hex;
-    fetchLocation(f.lat,f.lon).then(place=>{
-     if(pinnedHex!==myH)return;
-     const el=document.getElementById('dp-loc');
-     if(el)el.textContent=place?'📍 Currently over: '+place:'📍 Location unavailable';
-    });
-   }
-   return;
+  $('bBle').onclick = async function () {
+    if (!navigator.bluetooth) return say('stBle', 'Web Bluetooth needs Chrome or Edge on Android or Windows, over HTTPS or localhost.', 'er');
+    try {
+      say('stBle', 'Choose a device…');
+      bleDev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['current_time'] });
+      bleDev.addEventListener('gattserverdisconnected', function () { bleChar = null; $('bBleSend').disabled = true; say('stBle', 'Disconnected from ' + (bleDev.name || 'device')); log('BLE disconnected'); });
+      var srv = await bleDev.gatt.connect();
+      var svc = await srv.getPrimaryService('current_time');
+      bleChar = await svc.getCharacteristic('current_time');
+      $('bBleSend').disabled = false;
+      say('stBle', 'Paired with ' + (bleDev.name || 'device'), 'ok'); log('BLE paired: ' + (bleDev.name || bleDev.id), 'ok');
+    } catch (e) {
+      bleChar = null;
+      say('stBle', e.name === 'NotFoundError' && /Service/i.test(e.message) ? 'This device has no Current Time service.' : (e.message || 'Pairing failed.'), 'er');
+      log('BLE: ' + e.message, 'er');
+    }
+  };
+  async function sendBle(quiet) {
+    if (!bleChar) return;
+    try {
+      var buf = ctsBytes();
+      if (bleChar.writeValueWithResponse) await bleChar.writeValueWithResponse(buf); else await bleChar.writeValue(buf);
+      if (!quiet) say('stBle', 'Time sent to ' + (bleDev.name || 'device'), 'ok');
+      log('BLE time written', 'ok');
+    } catch (e) { say('stBle', 'Write failed: ' + e.message, 'er'); log('BLE write: ' + e.message, 'er'); }
   }
+  $('bBleSend').onclick = async function () { if (!synced) await sync(); sendBle(); };
 
-  const emCls=em?' emerg-dp':'';
-  panel.className='dp show'+emCls;
-  panel.innerHTML=`
-  <div class="dph">
-   <div style="min-width:0">
-    <div class="dpcs">${cs}</div>
-    <div class="dpmu">ICAO24: ${f.hex||'—'} · Squawk: ${f.squawk||'—'}</div>
-    <div class="dpmu">${f.type||'—'}</div>
-   </div>
-   <button class="dp-close" onclick="closeDetail()" aria-label="Close">✕</button>
-  </div>
-  ${em?`<div style="background:rgba(239,68,68,.15);border:1px solid var(--re);border-radius:8px;padding:8px 11px;margin-bottom:8px;font-size:.9rem;font-weight:700;color:#fca5a5">🚨 EMERGENCY SQUAWK ${f.squawk} — ${EMERG_SQUAWKS[f.squawk]||''}</div>`:''}
-  <div id="dp-photo-area"></div>
-  ${c?`<div class="dp-crow">
-   <span class="dp-cflag">${c.flag}</span>
-   <div><div class="dp-cname">${c.name}</div><div class="dp-cori">${c.origin}</div></div>
-  </div>`:''}
-  <div class="dp-locrow" id="dp-loc">📍 Locating…</div>
-  <div class="dp-routerow" id="dp-route">🧭 Looking up route…</div>
-  ${(()=>{const sev=f._turbSev;if(!sev||sev==='Nil')return'';const cls=f._turbCls||'';const icon=sev==='Severe'?'🔴':sev==='Moderate'?'🟠':'🟡';return`<div class="dp-locrow" style="border-left:3px solid ${sev==='Severe'?'#ef4444':sev==='Moderate'?'#f97316':'#f59e0b'}">${icon} Turbulence: <b>${sev}</b>${f._turbScore?' · Score '+Math.round(f._turbScore*10)/10:''}</div>`;})()}
-  <div id="dp-radio"><div class="radio-panel">📻 Finding ATC frequency…</div></div>
-  <div class="dp-airports" id="dp-airports"><div class="dp-airports-hdr">🛬 Nearest Airports</div><div style="font-size:.7rem;color:var(--mu);padding:4px 0">Calculating…</div></div>
-  <div class="dpg">
-   <div class="dpi"><div class="dpl">Airline</div><div class="dpv">${al||'—'}</div></div>
-   <div class="dpi"><div class="dpl">Registration</div><div class="dpv">${f.r||'—'}</div></div>
-   <div class="dpi"><div class="dpl">Aircraft Type</div><div class="dpv">${f.t||'—'}</div></div>
-   <div class="dpi"><div class="dpl">Status</div><div class="dpv">${gnd?'🛑 Ground':'✈ Airborne'}</div></div>
-   <div class="dpi"><div class="dpl">Alt Baro</div><div class="dpv" id="dp-alt">${gnd?'Ground':fmtAlt(f)}</div></div>
-   <div class="dpi"><div class="dpl">Alt Geometric</div><div class="dpv">${altG}</div></div>
-   <div class="dpi"><div class="dpl">Ground Speed</div><div class="dpv" id="dp-spd">${fmtSpd(f.gs)}</div></div>
-   <div class="dpi" style="grid-column:1/-1;background:linear-gradient(135deg,var(--card),var(--bdr))">
-    <div class="dpl">True Airspeed ${(()=>{const{src}=fmtTAS(f);return src==='estimated'?'<span style="color:var(--am);font-size:.55rem;font-weight:600">★ ESTIMATED</span>':src==='reported'?'<span style="color:var(--gr);font-size:.55rem;font-weight:600">✓ REPORTED</span>':'';})()}</div>
-    <div class="dpv" id="dp-tas" style="font-size:1.05rem;color:var(--acc2)">${fmtTAS(f).display}</div>
-   </div>
-   <div class="dpi" style="grid-column:1/-1">
-    <div class="dpl">Heading (Magnetic → True North)</div>
-    <div id="dp-hdg" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:3px">
-     ${(()=>{const h=fmtTrueHeading(f);return`
-      <div><div style="font-size:.55rem;color:var(--mu);font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em">Magnetic</div><div class="dpv">${h.mag}</div></div>
-      <div><div style="font-size:.55rem;color:var(--mu);font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em">True North</div><div class="dpv" style="color:var(--acc2)">${h.true}</div></div>
-      <div><div style="font-size:.55rem;color:var(--mu);font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em">Declination</div><div class="dpv">${h.decl}</div></div>
-     `})()}
-    </div>
-   </div>
-   <div class="dpi"><div class="dpl">Vert. Rate</div><div class="dpv" id="dp-vr">${fmtVspd(f.baro_rate??f.geom_rate)}</div></div>
-   <div class="dpi"><div class="dpl">Latitude</div><div class="dpv">${f.lat!=null?Number(f.lat).toFixed(4)+'°':'—'}</div></div>
-   <div class="dpi"><div class="dpl">Longitude</div><div class="dpv">${f.lon!=null?Number(f.lon).toFixed(4)+'°':'—'}</div></div>
-   <div class="dpi"><div class="dpl">RSSI</div><div class="dpv">${f.rssi!=null?f.rssi+' dBFS':'—'}</div></div>
-   <div class="dpi"><div class="dpl">Messages</div><div class="dpv">${f.messages!=null?Number(f.messages).toLocaleString():'—'}</div></div>
-   <div class="dpi" style="grid-column:1/-1"><div class="dpl">Nav Modes</div><div class="dpv">${(f.nav_modes||[]).join(', ')||'—'}</div></div>
-  </div>`;
-  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+  /* ---------- Windows helper ---------- */
+  function base() { return $('hUrl').value.trim().replace(/\/+$/, ''); }
+  $('hUrl').value = store('ts-helper') || $('hUrl').value;
+  $('hUrl').onchange = function () { store('ts-helper', $('hUrl').value.trim()); };
+  $('bWin').onclick = async function () {
+    if (!synced && !(await sync())) return say('stWin', 'Sync network time first.', 'er');
+    try {
+      var r = await fetch(base() + '/settime', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ iso: new Date(now()).toISOString() }) });
+      var j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Failed');
+      say('stWin', 'Windows clock updated', 'ok'); log('SetSystemTime done', 'ok');
+    } catch (e) {
+      say('stWin', 'Helper not reachable or not elevated: ' + e.message, 'er'); log('Helper: ' + e.message, 'er');
+    }
+  };
+  $('bHelp').onclick = function () {
+    var u = URL.createObjectURL(new Blob([$('helperSrc').textContent], { type: 'text/javascript' })), a = document.createElement('a');
+    a.href = u; a.download = 'timesync-helper.js'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+    say('stWin', 'Run it as administrator: node timesync-helper.js');
+  };
 
-  // ── Aircraft photo (Planespotters) ──
-  if(f.r){
-   const photoArea=document.getElementById('dp-photo-area');
-   fetchPhoto(f.r).then(p=>{
-    if(pinnedHex!==f.hex||!p||!p.url)return;
-    photoArea.innerHTML=`<div class="dp-photo-wrap">
-     <img class="dp-photo" src="${p.url}" alt="Aircraft ${f.r}" loading="lazy" onerror="this.parentElement.remove()">
-     <div class="dp-photo-credit">📷 ${p.photographer||'Planespotters.net'}</div>
-    </div>`;
-   });
-  }
-
-  // ── ATC Radio ──
-  const radioEl=document.getElementById('dp-radio');
-  if(radioEl)renderRadioPanel(f,radioEl);
-
-  // ── Current location ──
-  if(f.lat!=null&&f.lon!=null){
-   const myH=f.hex;
-   fetchLocation(f.lat,f.lon).then(place=>{
-    if(pinnedHex!==myH)return;
-    const el=document.getElementById('dp-loc');
-    if(el)el.textContent=place?'📍 Currently over: '+place:'📍 Location unavailable';
-   });
-   // ── Nearest airports ──
-   const apts=nearestAirports(f.lat,f.lon,3);
-   const aptEl=document.getElementById('dp-airports');
-   if(aptEl){
-    aptEl.innerHTML='<div class="dp-airports-hdr">🛬 Nearest Airports</div>'+
-     apts.map(a=>`<div class="dp-apt-row">
-      <div class="dp-apt-dist">${a.dist} km</div>
-      <div class="dp-apt-name">${a.city} — ${a.name}</div>
-      <div class="dp-apt-iata">${a.iata}</div>
-     </div>`).join('');
-   }
-  }else{
-   const el=document.getElementById('dp-loc');if(el)el.textContent='📍 Position unknown';
-   const aptEl=document.getElementById('dp-airports');if(aptEl)aptEl.remove();
-  }
-
-  // ── Route ──
-  const myH2=f.hex;
-  fetchRoute(f.flight).then(route=>{
-   if(pinnedHex!==myH2)return;
-   const el=document.getElementById('dp-route');if(!el)return;
-   if(!route||(!route.origin&&!route.destination)){el.textContent='🧭 Route not available';return}
-   const o=route.origin,d=route.destination;
-   const oT=o?`${o.city||o.name}${o.iata?' ('+o.iata+')':''}`:'Unknown';
-   const dT=d?`${d.city||d.name}${d.iata?' ('+d.iata+')':''}`:'Unknown';
-   el.innerHTML=`🧭 <b>${oT}</b> &nbsp;→&nbsp; <b>${dT}</b>`;
-  });
-}
-function closeDetail(){
-  pinnedHex=null;
-  const p=document.getElementById('dPanel');
-  p.classList.remove('show');p.className='dp';
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// MAP VIEW
-// ═══════════════════════════════════════════════════════════════════════════
-// Tile config removed — canvas map is self-contained
-function getTile(){return null}
-
-// ── CANVAS MAP — no external tiles, fully offline ────────────────────────────
-let mapCanvas=null,mapCtx=null;
-let mapView={lat:30,lon:15,zoom:2.5}; // centre + zoom level
-let mapDragging=false,mapDragStart=null,mapViewStart=null;
-
-function initMap(){
-  const el=document.getElementById('mapEl');
-  el.innerHTML='';
-  mapCanvas=document.createElement('canvas');
-  mapCanvas.style.cssText='width:100%;height:100%;display:block;cursor:grab';
-  el.appendChild(mapCanvas);
-  resizeCanvas();
-  new ResizeObserver(()=>{resizeCanvas();drawMap();}).observe(el);
-  // Drag to pan
-  mapCanvas.addEventListener('mousedown',e=>{mapDragging=true;mapDragStart={x:e.clientX,y:e.clientY};mapViewStart={...mapView};mapCanvas.style.cursor='grabbing'});
-  mapCanvas.addEventListener('mousemove',e=>{if(!mapDragging)return;const dx=
+  sync();
+})();
+</script>
+</body>
+</html>
