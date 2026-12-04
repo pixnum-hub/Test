@@ -95,7 +95,7 @@ footer{width:100%;padding:16px;border-top:1px solid var(--bd);color:var(--mu);fo
 
 <footer>
   <span>&copy; Manik Roy <span id="yr">2026</span>. All Rights Reserved.</span>
-  <span>Time from free keyless APIs</span>
+  <span>Time from free keyless APIs, including <a href="https://time.now" rel="noopener" style="color:var(--ac)">World Time API by Time.Now</a></span>
 </footer>
 
 <script type="text/plain" id="helperSrc">
@@ -204,8 +204,10 @@ http.createServer((req, res) => {
   /* ---------- network time (free, no key) ---------- */
   function iso(s) { s = String(s).replace(/(\.\d{3})\d+/, '$1'); return Date.parse(/Z$/.test(s) ? s : s + 'Z'); }
   var SRC = [
-    { n: 'WorldTimeAPI', u: 'https://worldtimeapi.org/api/timezone/Etc/UTC', f: function (j) { return iso(j.utc_datetime.replace('+00:00', '')); } },
-    { n: 'timeapi.io', u: 'https://timeapi.io/api/time/current/zone?timeZone=UTC', f: function (j) { return iso(j.dateTime); } }
+    { n: 'Time.Now', u: 'https://time.now/developer/api/timezone/UTC', f: function (j) { return iso(String(j.utc_datetime).replace('+00:00', '')); } },
+    { n: 'timeapi.world', u: 'https://timeapi.world/api/timezone/Etc/UTC', f: function (j) { return iso(String(j.utc_datetime).replace('+00:00', '')); } },
+    { n: 'timeapi.io', u: 'https://timeapi.io/api/time/current/zone?timeZone=UTC', f: function (j) { return iso(j.dateTime); } },
+    { n: 'WorldTimeAPI', u: 'https://worldtimeapi.org/api/timezone/Etc/UTC', f: function (j) { return iso(String(j.utc_datetime).replace('+00:00', '')); } }
   ];
   function fetchTimeout(u, ms) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms);
@@ -238,7 +240,7 @@ http.createServer((req, res) => {
         $('bSync').disabled = false; return true;
       } catch (e) { log(SRC[i].n + ' failed: ' + e.message, 'er'); }
     }
-    say('stNet', 'No time source reachable. Check your connection and try again.', 'er');
+    say('stNet', 'All ' + SRC.length + ' time sources failed' + (navigator.onLine ? '. A firewall, VPN, DNS filter or ad blocker may be blocking them; see the log below.' : ': you are offline.'), 'er');
     $('bSync').disabled = false; return false;
   }
   $('bSync').onclick = sync;
