@@ -267,7 +267,16 @@ http.createServer((req, res) => {
       say('stBle', 'Choose a device…');
       bleDev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['current_time'] });
       bleDev.addEventListener('gattserverdisconnected', function () { bleChar = null; $('bBleSend').disabled = true; say('stBle', 'Disconnected from ' + (bleDev.name || 'device')); log('BLE disconnected'); });
-      var srv = await bleDev.gatt.connect();
+      var srv = null;
+      for (var a = 1; a <= 3 && !srv; a++) {
+        try { say('stBle', 'Connecting (attempt ' + a + ' of 3)…'); srv = await bleDev.gatt.connect(); }
+        catch (ce) {
+          log('BLE connect attempt ' + a + ' failed: ' + ce.message, 'er');
+          if (a === 3) throw ce;
+          try { bleDev.gatt.disconnect(); } catch (x) {}
+          await new Promise(function (r) { setTimeout(r, 1500 * a); });
+        }
+      }
       var svc = await srv.getPrimaryService('current_time');
       bleChar = await svc.getCharacteristic('current_time');
       $('bBleSend').disabled = false;
@@ -278,7 +287,7 @@ http.createServer((req, res) => {
       if (/cancel/i.test(msg)) msg = 'No device was chosen. If the list was empty, put the device in pairing mode, disconnect it from its own phone app, and make sure it supports Bluetooth LE (not classic only).';
       else if (/Service/i.test(msg)) msg = 'This device connected but has no Current Time service (0x1805), so it cannot receive the time this way.';
       else if (e.name === 'SecurityError' || e.name === 'NotAllowedError') msg = 'Bluetooth permission was denied. Allow Bluetooth and Nearby devices for this browser and site, then retry.';
-      else if (e.name === 'NetworkError') msg = 'Could not connect to the device. Move closer, wake it, and try again.';
+      else if (e.name === 'NetworkError') msg = 'Could not connect after 3 attempts. Disconnect the device from any phone or app that holds it, remove it from your system Bluetooth list, wake it, keep it within a metre, then pair again.';
       say('stBle', msg, 'er');
       log('BLE: ' + e.message, 'er');
     }
