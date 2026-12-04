@@ -87,8 +87,10 @@ footer{width:100%;padding:16px;border-top:1px solid var(--bd);color:var(--mu);fo
         <span class="sub">Use the UUIDs from your device's firmware or documentation. Leave both blank for the standard service.</span>
       </div>
     </details>
+    <input id="uName" placeholder="Device name starts with (optional, shortens the list)" autocomplete="off" aria-label="Device name prefix">
     <div class="row">
       <button id="bBle">Pair device</button>
+      <button id="bBleRe">Reconnect last</button>
       <button class="p" id="bBleSend" disabled>Send time</button>
     </div>
     <div class="st" id="stBle" role="status"></div>
@@ -292,25 +294,40 @@ http.createServer((req, res) => {
     }
     return ctsBytes();
   }
-  $('bBle').onclick = async function () {
+  function limit(pr, ms) {
+    return Promise.race([pr, new Promise(function (_, no) { setTimeout(function () { no(new DOMException('Connection timed out', 'NetworkError')); }, ms); })]);
+  }
+  $('bBle').onclick = function () { run(false); };
+  $('bBleRe').onclick = function () { run(true); };
+  async function run(reuse) {
     if (!navigator.bluetooth) return say('stBle', 'Web Bluetooth needs Chrome or Edge on Android or Windows, over HTTPS or localhost.', 'er');
     try {
       if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) {
         return say('stBle', 'No Bluetooth adapter is available or Bluetooth is off. Turn it on (on Android also turn on Location and allow Nearby devices for Chrome), then try again.', 'er');
       }
-      say('stBle', 'Choose a device…');
       var cs = uuid($('uSvc').value), opt = ['current_time'];
       if (cs) opt.push(cs);
-      bleDev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: opt });
+      if (reuse) {
+        if (!navigator.bluetooth.getDevices) throw new Error('This browser cannot reconnect without scanning. Use Pair device.');
+        say('stBle', 'Looking for the last device…');
+        var known = await navigator.bluetooth.getDevices(), id = store('ts-dev');
+        bleDev = known.filter(function (d) { return d.id === id; })[0] || known[0];
+        if (!bleDev) throw new Error('No remembered device yet. Use Pair device once first.');
+      } else {
+        var nm = $('uName').value.trim();
+        say('stBle', 'Scanning… the list can take 10 to 30 seconds to fill. Pick your device when it appears.');
+        bleDev = await navigator.bluetooth.requestDevice(nm ? { filters: [{ namePrefix: nm }], optionalServices: opt } : { acceptAllDevices: true, optionalServices: opt });
+      }
+      store('ts-dev', bleDev.id);
       bleDev.addEventListener('gattserverdisconnected', function () { bleChar = null; $('bBleSend').disabled = true; say('stBle', 'Disconnected from ' + (bleDev.name || 'device')); log('BLE disconnected'); });
       var srv = null;
       for (var a = 1; a <= 3 && !srv; a++) {
-        try { say('stBle', 'Connecting (attempt ' + a + ' of 3)…'); srv = await bleDev.gatt.connect(); }
+        try { say('stBle', 'Connecting to ' + (bleDev.name || 'device') + ' (attempt ' + a + ' of 3)…'); srv = await limit(bleDev.gatt.connect(), 12000); }
         catch (ce) {
           log('BLE connect attempt ' + a + ' failed: ' + ce.message, 'er');
           if (a === 3) throw ce;
           try { bleDev.gatt.disconnect(); } catch (x) {}
-          await new Promise(function (r) { setTimeout(r, 1500 * a); });
+          await new Promise(function (r) { setTimeout(r, 1000 * a); });
         }
       }
       var cc = uuid($('uChr').value), svc;
@@ -322,14 +339,14 @@ http.createServer((req, res) => {
     } catch (e) {
       bleChar = null;
       var msg = e.message || 'Pairing failed.';
-      if (/cancel/i.test(msg)) msg = 'No device was chosen. If the list was empty, put the device in pairing mode, disconnect it from its own phone app, and make sure it supports Bluetooth LE (not classic only).';
+      if (/cancel/i.test(msg)) msg = 'No device was chosen. If the list was empty or slow, wake the device, put it in pairing mode, disconnect it from its own phone app, and keep it within a metre. Typing the start of its name above also narrows the list.';
       else if (/Service/i.test(msg)) msg = 'The device connected but does not offer that service. It has no Current Time service (0x1805) unless you entered its own service and characteristic IDs under "Device without Current Time service".';
       else if (e.name === 'SecurityError' || e.name === 'NotAllowedError') msg = 'Bluetooth permission was denied. Allow Bluetooth and Nearby devices for this browser and site, then retry.';
       else if (e.name === 'NetworkError') msg = 'Could not connect after 3 attempts. Disconnect the device from any phone or app that holds it, remove it from your system Bluetooth list, wake it, keep it within a metre, then pair again.';
       say('stBle', msg, 'er');
       log('BLE: ' + e.message, 'er');
     }
-  };
+  }
   async function sendBle(quiet) {
     if (!bleChar) return;
     try {
