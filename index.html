@@ -1,399 +1,582 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TimeSync</title>
+<title>Memoir – Voice Recorder</title>
+<meta name="application-name" content="Memoir">
+<meta name="apple-mobile-web-app-title" content="Memoir">
+<meta name="description" content="Memoir: a private, in-browser voice recorder.">
 <style>
-:root{--bg:#1e1e1e;--pn:#252526;--bd:#3c3c3c;--tx:#d4d4d4;--mu:#8b8b8b;--ac:#4fc1ff;--ok:#6dd58c;--er:#f48771;--bt:#0e639c;--bf:#fff;color-scheme:dark}
-[data-theme=light]{--bg:#f3f3f3;--pn:#fff;--bd:#d0d0d0;--tx:#1f1f1f;--mu:#5d5d5d;--ac:#005fb8;--ok:#116329;--er:#b3261e;--bt:#005fb8;--bf:#fff;color-scheme:light}
-[data-theme=oled]{--bg:#000;--pn:#000;--bd:#2a2a2a;--tx:#e8e8e8;--mu:#808080;--ac:#4fc1ff;--ok:#6dd58c;--er:#f48771;--bt:#0e639c;--bf:#fff}
-[data-theme=hc]{--bg:#000;--pn:#000;--bd:#fff;--tx:#fff;--mu:#fff;--ac:#ffff00;--ok:#00ff00;--er:#ff6b6b;--bt:#ffff00;--bf:#000}
-*{box-sizing:border-box;margin:0}
-html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
-body{min-height:100%;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;text-align:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-main{flex:1;width:100%;max-width:640px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:16px}
-h1{font-size:1.4rem;font-weight:700;letter-spacing:-.01em}
-h2{font-size:1rem;font-weight:600}
-.sub{color:var(--mu);font-size:.875rem}
+:root{--bg:#f5f6f8;--card:#fff;--text:#14161a;--muted:#5d6470;--line:#dde0e6;--accent:#2563eb;--on:#fff;--rec:#dc2626;--wave:#2563eb;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171c;--card:#1f2229;--text:#eceef2;--muted:#9aa2b1;--line:#333843;--accent:#6ea0ff;--on:#0b0d12;--rec:#f87171;--wave:#6ea0ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15171c;--card:#1f2229;--text:#eceef2;--muted:#9aa2b1;--line:#333843;--accent:#6ea0ff;--on:#0b0d12;--rec:#f87171;--wave:#6ea0ff;color-scheme:dark}
+:root[data-theme="oled"]{--bg:#000;--card:#000;--text:#f2f2f2;--muted:#9a9a9a;--line:#262626;--accent:#5eead4;--on:#000;--rec:#ff5c5c;--wave:#5eead4;color-scheme:dark}
+:root[data-theme="hc"]{--bg:#000;--card:#000;--text:#fff;--muted:#fff;--line:#fff;--accent:#ffff00;--on:#000;--rec:#ff4040;--wave:#ffff00;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{position:relative;margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center}
+main{width:100%;max-width:560px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:16px;flex:1}
+h1{font-size:1.4rem;margin:8px 0 0;text-align:center}
+.sub{color:var(--muted);font-size:.85rem;text-align:center;margin:0}
+.card{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+:root[data-theme="hc"] .card,:root[data-theme="hc"] button,:root[data-theme="hc"] select{border-width:2px}
 .themes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.card{width:100%;background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
-.clock{font:700 clamp(2.2rem,12vw,3.6rem)/1 ui-monospace,"Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ac);letter-spacing:-.02em}
-.date{color:var(--mu)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
-.stats div{border:1px solid var(--bd);border-radius:8px;padding:8px 4px}
-.stats b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
-.stats span{font-size:.75rem;color:var(--mu)}
-.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
-button,input{font:inherit;color:inherit}
-button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--bd);background:var(--pn);cursor:pointer}
-button.p{background:var(--bt);color:var(--bf);border-color:var(--bt);font-weight:600}
-button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600}
-button:disabled{opacity:.5;cursor:not-allowed}
-button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-input{width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);text-align:center}
-label{display:flex;align-items:center;gap:8px;font-size:.9rem}
-.st{font-size:.875rem;min-height:1.3em}
-.ok{color:var(--ok)}.er{color:var(--er)}
-#log{width:100%;max-height:160px;overflow-y:auto;text-align:left;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--mu);border:1px solid var(--bd);border-radius:8px;padding:8px}
-footer{width:100%;padding:16px;border-top:1px solid var(--bd);color:var(--mu);font-size:.85rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-@media(prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s}}
+button,select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+button:focus-visible,select:focus-visible,audio:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.themes button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+canvas{width:100%;height:110px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.time{font-size:2.6rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.status{color:var(--muted);font-size:.9rem;min-height:1.4em;text-align:center}
+.meter{width:100%;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s}
+.ctrls{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}
+.rec{width:84px;height:84px;border-radius:50%;padding:0;background:var(--rec);border:4px solid var(--card);box-shadow:0 0 0 3px var(--rec);display:grid;place-items:center;color:#fff;font-size:1.8rem}
+.rec.on{border-radius:22px}
+.rec.on::after{content:"";width:26px;height:26px;background:#fff;border-radius:4px}
+.rec:not(.on)::after{content:"";width:28px;height:28px;background:#fff;border-radius:50%}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;font-size:.9rem}
+.row label{color:var(--muted)}
+.list{width:100%;display:flex;flex-direction:column;gap:12px;padding:0;margin:0;list-style:none}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+.item b{word-break:break-word}
+.item small{color:var(--muted)}
+.item audio{width:100%}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.empty{color:var(--muted);text-align:center;margin:0}
+.err{color:var(--rec);text-align:center;font-weight:600}
+footer{width:100%;text-align:center;padding:20px 16px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
+.tbtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:1.35rem;line-height:1;background:var(--card);border:1px solid var(--line);z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+h1{padding:0 56px}
+.clip{color:var(--rec);font-weight:700;font-size:.9rem;text-align:center}
+.meter i.hot{background:var(--rec)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<button id="themeBtn" class="tbtn" type="button" aria-label="Change theme"></button>
 <main>
-  <header>
-    <h1>TimeSync</h1>
-    <p class="sub">Network time, Bluetooth watches and your Windows clock</p>
-  </header>
+  <h1>🎙️ Memoir</h1>
+  <p class="sub">Audio Recorder</p>
 
-  <div class="themes" role="group" aria-label="Theme">
-    <button data-t="light" aria-pressed="false">Light</button>
-    <button data-t="dark" aria-pressed="true">Dark+</button>
-    <button data-t="oled" aria-pressed="false">OLED</button>
-    <button data-t="hc" aria-pressed="false">High contrast</button>
-  </div>
-
-  <section class="card" aria-label="Synchronized time">
-    <div class="clock" id="clk" aria-live="off">--:--:--.---</div>
-    <div class="date" id="dt">Not synced yet</div>
-    <div class="stats">
-      <div><b id="sOff">–</b><span>Offset</span></div>
-      <div><b id="sRtt">–</b><span>Round trip</span></div>
-      <div><b id="sSrc">–</b><span>Source</span></div>
+  <section class="card" aria-label="Memoir recorder">
+    <canvas id="wave" width="600" height="110" aria-hidden="true"></canvas>
+    <div class="meter" aria-hidden="true"><i id="lvl"></i></div>
+    <div class="clip" id="clip" hidden>⚠ Clipping: move back or lower the input level</div>
+    <div class="time" id="time" role="timer" aria-live="off">00:00.0</div>
+    <div class="status" id="status" role="status" aria-live="polite">Ready to record</div>
+    <div class="ctrls">
+      <button id="pause" disabled>Pause</button>
+      <button id="rec" class="rec" aria-label="Start recording"></button>
+      <button id="discard" disabled>Discard</button>
+    </div>
+    <div class="row"><button id="mark" disabled>🔖 Mark (M)</button><span class="sub" id="marks"></span></div>
+    <div class="row">
+      <label for="prof">Voice profile</label>
+      <select id="prof">
+        <option value="standard">Standard</option>
+        <option value="crisp" selected>Crisp voice (clean + clear)</option>
+        <option value="accurate">Accurate (raw, no processing)</option>
+      </select>
+    </div>
+    <div class="sub" id="profnote"></div>
+    <div class="row">
+      <label for="dev">Mic</label><select id="dev"><option value="">Default microphone</option></select>
+      <label for="q">Quality</label>
+      <select id="q">
+        <option value="64000">Voice (64 kbps)</option>
+        <option value="128000" selected>Standard (128 kbps)</option>
+        <option value="192000">Clear (192 kbps)</option>
+        <option value="256000">High (256 kbps)</option>
+      </select>
     </div>
     <div class="row">
-      <button class="p" id="bSync">Sync now</button>
-      <label><input type="checkbox" id="auto" style="width:auto;min-height:0"> Re-sync every 5 min</label>
+      <label><input type="checkbox" id="ec" checked> Echo cancel</label>
+      <label><input type="checkbox" id="ns" checked> Noise suppress</label>
+      <label><input type="checkbox" id="agc" checked> Auto gain</label>
     </div>
-    <div class="st" id="stNet" role="status"></div>
-  </section>
-
-  <section class="card" aria-label="Bluetooth">
-    <h2>Bluetooth devices</h2>
-    <p class="sub">Writes the Current Time characteristic (0x2A2B) using the native Android or Windows Bluetooth LE stack through Web Bluetooth.</p>
-    <details style="width:100%">
-      <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center">Device without Current Time service</summary>
-      <div class="row" style="flex-direction:column;margin-top:4px">
-        <input id="uSvc" placeholder="Service UUID, e.g. 6e400001-b5a3-f393-e0a9-e50e24dcca9e" autocomplete="off" aria-label="Service UUID">
-        <input id="uChr" placeholder="Writable characteristic UUID" autocomplete="off" aria-label="Characteristic UUID">
-        <select id="uFmt" aria-label="Time format" style="width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:inherit;font:inherit;text-align:center">
-          <option value="cts">Current Time layout (10 bytes)</option>
-          <option value="dt">Date Time layout (7 bytes)</option>
-          <option value="u32">Unix seconds (uint32, little-endian)</option>
-          <option value="u64">Unix milliseconds (uint64, little-endian)</option>
-          <option value="iso">ISO 8601 text (UTF-8)</option>
-        </select>
-        <span class="sub">Use the UUIDs from your device's firmware or documentation. Leave both blank for the standard service.</span>
-      </div>
-    </details>
-    <input id="uName" placeholder="Device name starts with (optional, shortens the list)" autocomplete="off" aria-label="Device name prefix">
     <div class="row">
-      <button id="bBle">Pair device</button>
-      <button id="bBleRe">Reconnect last</button>
-      <button class="p" id="bBleSend" disabled>Send time</button>
+      <label for="fmt">Format</label>
+      <select id="fmt"><option value="auto">Auto (browser default)</option><option value="m4a">M4A</option><option value="wav">WAV (lossless)</option><option value="mp3">MP3</option></select>
+      <label for="cd">Countdown</label>
+      <select id="cd"><option value="0">Off</option><option value="3">3 s</option><option value="5">5 s</option></select>
     </div>
-    <div class="st" id="stBle" role="status"></div>
-  </section>
-
-  <section class="card" aria-label="Windows helper">
-    <h2>Windows clock and local network</h2>
-    <p class="sub">Browsers cannot call SetSystemTime or mDNS. The helper runs on your PC as administrator and does both.</p>
-    <input id="hUrl" aria-label="Helper address" value="http://127.0.0.1:8765" inputmode="url" autocomplete="off">
     <div class="row">
-      <button id="bHelp">Download helper</button>
-      <button class="p" id="bWin">Set Windows clock</button>
+      <label for="mx">Auto-stop</label>
+      <select id="mx"><option value="0">Off</option><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select>
+      <label><input type="checkbox" id="trim"> Auto-trim silence</label>
     </div>
-    <div class="st" id="stWin" role="status"></div>
+    <div class="sub" id="fmtnote"></div>
+    <div class="err" id="err" role="alert"></div>
+    <div class="row" id="help" hidden>
+      <button id="retry">Try again</button>
+      <button id="newtab" hidden>Open in new tab</button>
+    </div>
   </section>
 
-  <div id="log" role="log" aria-label="Activity log"></div>
+  <section class="card" aria-label="Recordings">
+    <h2 style="margin:0;font-size:1.1rem">Recordings</h2>
+    <ul class="list" id="list"></ul>
+    <p class="empty" id="empty">No recordings yet.</p>
+  </section>
 </main>
 
-<footer>
-  <span>&copy; Manik Roy <span id="yr">2026</span>. All Rights Reserved.</span>
-  <span>Time from free keyless APIs, including <a href="https://time.now" rel="noopener" style="color:var(--ac)">World Time API by Time.Now</a></span>
-</footer>
-
-<script type="text/plain" id="helperSrc">
-// TimeSync helper. Run in an elevated terminal:  node timesync-helper.js
-// Async I/O on libuv (the Node counterpart of Asio), Windows SetSystemTime via kernel32,
-// and mDNS advertising of _timesync._tcp (needs: npm i bonjour-service).
-const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
-const { execFile } = require('child_process');
-const PORT = 8765;
-const PS = [
-  'Add-Type -TypeDefinition @"',
-  'using System; using System.Runtime.InteropServices;',
-  'public class TS {',
-  ' [StructLayout(LayoutKind.Sequential)] public struct ST { public ushort Y, Mo, DoW, D, H, Mi, S, Ms; }',
-  ' [DllImport("kernel32.dll")] static extern bool SetSystemTime(ref ST t);',
-  ' public static bool Set(DateTime u) { var t = new ST { Y=(ushort)u.Year, Mo=(ushort)u.Month, DoW=(ushort)u.DayOfWeek, D=(ushort)u.Day, H=(ushort)u.Hour, Mi=(ushort)u.Minute, S=(ushort)u.Second, Ms=(ushort)u.Millisecond }; return SetSystemTime(ref t); }',
-  '}',
-  '"@',
-  '$d = [DateTime]::Parse($env:TS_ISO, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()',
-  'if (-not [TS]::Set($d)) { Write-Error "SetSystemTime failed. Run as administrator."; exit 1 }'
-].join('\r\n');
-const script = path.join(os.tmpdir(), 'timesync-set.ps1');
-fs.writeFileSync(script, PS);
-
-function setClock(iso, cb) {
-  if (process.platform !== 'win32') return cb('Windows only');
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/.test(iso)) return cb('Bad time format');
-  execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script],
-    { env: Object.assign({}, process.env, { TS_ISO: iso }) },
-    (e, so, se) => cb(e ? (String(se).trim().split('\n')[0] || e.message) : null));
-}
-
-http.createServer((req, res) => {
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  console.log(new Date().toLocaleTimeString(), req.method, req.url, 'from', req.headers.origin || 'direct');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('Access-Control-Allow-Private-Network', 'true');
-  res.setHeader('Vary', 'Origin');
-  if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
-  const send = (c, o) => { res.writeHead(c, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
-  if (req.method === 'GET' && req.url === '/ping') return send(200, { ok: true, host: os.hostname(), platform: process.platform });
-  if (req.method === 'POST' && req.url === '/settime') {
-    let b = '';
-    req.on('data', d => { b += d; if (b.length > 1024) req.destroy(); });
-    req.on('end', () => {
-      let iso; try { iso = JSON.parse(b).iso; } catch (e) { return send(400, { error: 'Bad JSON' }); }
-      setClock(String(iso), err => err ? send(500, { error: err }) : send(200, { ok: true }));
-    });
-    return;
-  }
-  send(404, { error: 'Not found' });
-}).on('error', e => {
-  console.log('Cannot start: ' + e.message + (e.code === 'EADDRINUSE' ? ' (another helper is already running on port ' + PORT + ')' : ''));
-  process.exit(1);
-}).listen(PORT, '127.0.0.1', () => {
-  console.log('TimeSync helper on http://127.0.0.1:' + PORT);
-  try {
-    const { Bonjour } = require('bonjour-service');
-    new Bonjour().publish({ name: 'TimeSync ' + os.hostname(), type: 'timesync', port: PORT });
-    console.log('mDNS: advertising _timesync._tcp');
-  } catch (e) { console.log('mDNS skipped (npm i bonjour-service to enable)'); }
-});
-</script>
+<footer>© Manik Roy <span id="yr">2026</span>. All Rights Reserved.</footer>
 
 <script>
-(function () {
-  'use strict';
-  var $ = function (id) { return document.getElementById(id); };
-  var offset = 0, synced = false, timer = null, bleChar = null, bleDev = null;
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const root=document.documentElement;
 
-  function log(m, c) {
-    var l = $('log'), d = document.createElement('div');
-    d.textContent = new Date().toLocaleTimeString() + '  ' + m;
-    if (c) d.className = c;
-    l.appendChild(d); l.scrollTop = l.scrollHeight;
-  }
-  function say(id, m, c) { var e = $(id); e.textContent = m; e.className = 'st ' + (c || ''); }
-  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+/* ---------- Theme ---------- */
+const THEMES=[["light","☀️","Light"],["dark","🌙","Dark+"],["oled","⚫","OLED black"],["hc","◐","High contrast"]];
+const tbtn=document.getElementById("themeBtn");
+const curTheme=()=>root.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+function syncBars(){
+  try{
+    if(!window.MemoirAndroid)return;
+    const c=(getComputedStyle(document.body).backgroundColor.match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);
+    window.MemoirAndroid.setTheme("#"+c.map(v=>v.toString(16).padStart(2,"0")).join(""),(c[0]*.299+c[1]*.587+c[2]*.114)<140);
+  }catch(e){}
+}
+function setTheme(t,save){
+  root.setAttribute("data-theme",t);
+  const m=THEMES.find(x=>x[0]===t)||THEMES[0];
+  tbtn.textContent=m[1];
+  tbtn.title="Theme: "+m[2];
+  tbtn.setAttribute("aria-label","Theme: "+m[2]+". Tap to switch theme");
+  if(save){try{localStorage.setItem("vr-theme",t)}catch(e){}}
+  syncBars();
+}
+tbtn.addEventListener("click",()=>{const i=THEMES.findIndex(x=>x[0]===curTheme());setTheme(THEMES[(i+1)%THEMES.length][0],true)});
+let saved=null;try{saved=localStorage.getItem("vr-theme")}catch(e){}
+setTheme(THEMES.some(x=>x[0]===saved)?saved:curTheme(),false);
 
-  /* ---------- themes ---------- */
-  function theme(t) {
-    document.documentElement.setAttribute('data-theme', t);
-    document.querySelectorAll('[data-t]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === t); });
-    store('ts-theme', t);
-  }
-  document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { theme(b.dataset.t); }; });
-  theme(store('ts-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
-  $('yr').textContent = new Date().getFullYear();
+/* ---------- Footer year ---------- */
+const yr=$("yr");
+const upd=()=>{yr.textContent=new Date().getFullYear()};
+upd();setInterval(upd,60*60*1000);
 
-  /* ---------- clock ---------- */
-  function now() { return Date.now() + offset; }
-  function p(n, w) { return String(n).padStart(w || 2, '0'); }
-  function paint() {
-    if (synced) {
-      var d = new Date(now());
-      $('clk').textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' + p(d.getMilliseconds(), 3);
-      $('dt').textContent = d.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + ' (UTC' + tz(d) + ')';
-    }
-    requestAnimationFrame(paint);
-  }
-  function tz(d) { var m = -d.getTimezoneOffset(), s = m < 0 ? '-' : '+'; m = Math.abs(m); return s + p(Math.floor(m / 60)) + ':' + p(m % 60); }
-  requestAnimationFrame(paint);
+/* ---------- IndexedDB storage ---------- */
+let db=null;
+const dbOpen=()=>new Promise(res=>{
+  try{
+    const r=indexedDB.open("voice-recorder",2);
+    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("rec"))d.createObjectStore("rec",{keyPath:"id"});if(!d.objectStoreNames.contains("chunks"))d.createObjectStore("chunks",{keyPath:"k"})};
+    r.onsuccess=()=>{db=r.result;res()};
+    r.onerror=()=>res();
+  }catch(e){res()}
+});
+const dbTx=(mode,fn,store="rec")=>new Promise(res=>{
+  if(!db)return res([]);
+  try{
+    const tx=db.transaction(store,mode),s=tx.objectStore(store),q=fn(s);
+    tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res([]);
+  }catch(e){res([])}
+});
+const dbAll=()=>dbTx("readonly",s=>s.getAll());
+const dbPut=o=>dbTx("readwrite",s=>s.put(o));
+const dbDel=id=>dbTx("readwrite",s=>s.delete(id));
+const cPut=o=>dbTx("readwrite",s=>s.put(o),"chunks");
+const cAll=()=>dbTx("readonly",s=>s.getAll(),"chunks");
+const cClear=sid=>dbTx("readwrite",s=>s.delete(IDBKeyRange.bound(sid+":",sid+":\uffff")),"chunks");
 
-  /* ---------- network time (free, no key) ---------- */
-  function iso(s) { s = String(s).replace(/(\.\d{3})\d+/, '$1'); return Date.parse(/Z$/.test(s) ? s : s + 'Z'); }
-  var SRC = [
-    { n: 'Time.Now', u: 'https://time.now/developer/api/timezone/UTC', f: function (j) { return iso(String(j.utc_datetime).replace('+00:00', '')); } },
-    { n: 'timeapi.world', u: 'https://timeapi.world/api/timezone/Etc/UTC', f: function (j) { return iso(String(j.utc_datetime).replace('+00:00', '')); } },
-    { n: 'timeapi.io', u: 'https://timeapi.io/api/time/current/zone?timeZone=UTC', f: function (j) { return iso(j.dateTime); } },
-    { n: 'WorldTimeAPI', u: 'https://worldtimeapi.org/api/timezone/Etc/UTC', f: function (j) { return iso(String(j.utc_datetime).replace('+00:00', '')); } }
-  ];
-  function fetchTimeout(u, ms) {
-    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms);
-    return fetch(u, { cache: 'no-store', signal: c.signal }).finally(function () { clearTimeout(t); });
+/* ---------- Audio backend (Web Audio + MediaRecorder) ---------- */
+const mimes=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus","audio/webm"];
+const pickMime=()=>{
+  if(!window.MediaRecorder)return "";
+  if($("fmt").value==="m4a"&&MediaRecorder.isTypeSupported("audio/mp4"))return "audio/mp4";
+  return mimes.find(m=>MediaRecorder.isTypeSupported(m))||"";
+};
+const extOf=m=>m.includes("wav")?"wav":m.includes("mpeg")?"mp3":m.includes("mp4")?"m4a":m.includes("ogg")?"ogg":"webm";
+
+let stream,ctx,analyser,rec,chunks=[],state="idle",t0=0,acc=0,raf=0,discard=false,sid=0,idx=0,marks=[],lastClip=0,silentSince=0,limitHit=false;
+const el={rec:$("rec"),pause:$("pause"),disc:$("discard"),time:$("time"),status:$("status"),err:$("err"),
+  lvl:$("lvl"),cv:$("wave"),dev:$("dev"),q:$("q")};
+
+const fmt=ms=>{const s=ms/1000,m=Math.floor(s/60);return String(m).padStart(2,"0")+":"+(s%60).toFixed(1).padStart(4,"0")};
+const elapsed=()=>acc+(state==="recording"?performance.now()-t0:0);
+
+function setUI(){
+  const on=state!=="idle",live=state==="recording"||state==="paused";
+  el.rec.classList.toggle("on",on);
+  el.rec.setAttribute("aria-label",state==="counting"?"Cancel countdown":on?"Stop and save recording":"Start recording");
+  el.pause.disabled=!live;el.disc.disabled=!live;$("mark").disabled=state!=="recording";
+  el.pause.textContent=state==="paused"?"Resume":"Pause";
+  el.status.textContent={idle:"Ready to record",counting:"Get ready…",recording:"Recording…",paused:"Paused"}[state];
+}
+
+async function listDevices(){
+  try{
+    const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput");
+    const cur=el.dev.value;
+    el.dev.innerHTML='<option value="">Default microphone</option>'+
+      ds.filter(d=>d.deviceId&&d.deviceId!=="default").map((d,i)=>
+        `<option value="${d.deviceId}">${(d.label||"Microphone "+(i+1)).replace(/</g,"&lt;")}</option>`).join("");
+    el.dev.value=cur;
+  }catch(e){}
+}
+
+const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+function showErr(msg,help){
+  el.err.textContent=msg;
+  $("help").hidden=!msg||!help;
+  $("newtab").hidden=!framed;
+}
+function explain(e){
+  const n=e&&e.name;
+  if(n==="NotAllowedError"||n==="SecurityError"){
+    showErr(framed
+      ?"The microphone is blocked here, likely because this page is embedded. Open it in its own browser tab, then allow the microphone."
+      :"Microphone permission was denied. Tap the lock icon in the address bar, set Microphone to Allow, then try again.",true);
+  }else if(n==="NotFoundError"||n==="DevicesNotFoundError"){
+    showErr("No microphone was found. Plug one in or check your device settings.",true);
+  }else if(n==="NotReadableError"||n==="AbortError"){
+    showErr("The microphone is busy or blocked by the system. Close other apps using it (calls, other tabs) and check your OS privacy settings.",true);
+  }else{
+    showErr("Couldn’t open the microphone ("+(n||"unknown error")+").",true);
   }
-  async function sample(s) {
-    var best = null;
-    for (var i = 0; i < 3; i++) {
-      var e0 = Date.now(), t0 = performance.now();
-      var r = await fetchTimeout(s.u, 6000);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      var srv = s.f(await r.json()), rtt = performance.now() - t0;
-      if (isNaN(srv)) throw new Error('Bad response');
-      var o = srv - e0 - rtt / 2;
-      if (!best || rtt < best.rtt) best = { o: o, rtt: rtt };
-    }
-    return best;
+}
+async function start(){
+  showErr("");
+  if(!window.isSecureContext){showErr("Microphone access needs a secure page. Open this over https:// or from localhost, not from a local file or plain http.");return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){showErr("Recording isn’t supported in this browser. Try a current Chrome, Safari or Firefox.");return}
+  try{
+    const hq=$("prof").value!=="standard";
+    stream=await navigator.mediaDevices.getUserMedia({audio:{
+      deviceId:el.dev.value?{exact:el.dev.value}:undefined,
+      echoCancellation:$("ec").checked,noiseSuppression:$("ns").checked,autoGainControl:$("agc").checked,
+      ...(hq?{channelCount:1,sampleRate:48000,sampleSize:16,latency:0}:{})}});
+  }catch(e){
+    if(e.name==="OverconstrainedError"){el.dev.value="";showErr("That microphone isn’t available any more. Switched to the default; tap record again.");return}
+    explain(e);
+    return;
   }
-  async function sync() {
-    $('bSync').disabled = true; say('stNet', 'Syncing…');
-    for (var i = 0; i < SRC.length; i++) {
-      try {
-        var r = await sample(SRC[i]);
-        offset = r.o; synced = true;
-        $('sOff').textContent = (offset >= 0 ? '+' : '') + Math.round(offset) + ' ms';
-        $('sRtt').textContent = Math.round(r.rtt) + ' ms';
-        $('sSrc').textContent = SRC[i].n;
-        say('stNet', 'Synced at ' + new Date().toLocaleTimeString(), 'ok');
-        log('Synced via ' + SRC[i].n + ', offset ' + Math.round(offset) + ' ms', 'ok');
-        $('bSync').disabled = false; return true;
-      } catch (e) { log(SRC[i].n + ' failed: ' + e.message, 'er'); }
-    }
-    say('stNet', 'All ' + SRC.length + ' time sources failed' + (navigator.onLine ? '. A firewall, VPN, DNS filter or ad blocker may be blocking them; see the log below.' : ': you are offline.'), 'er');
-    $('bSync').disabled = false; return false;
-  }
-  $('bSync').onclick = sync;
-  $('auto').onchange = function () {
-    clearInterval(timer);
-    if ($('auto').checked) timer = setInterval(function () { sync().then(function () { if (bleChar) sendBle(true); }); }, 300000);
+  listDevices();
+  const AC=window.AudioContext||window.webkitAudioContext;
+  const prof=$("prof").value;
+  try{ctx=prof==="standard"?new AC():new AC({sampleRate:48000,latencyHint:"interactive"})}catch(e){ctx=new AC()}
+  const src=ctx.createMediaStreamSource(stream);
+  analyser=ctx.createAnalyser();analyser.fftSize=1024;
+  let recStream=stream;
+  if(prof==="crisp"){
+    const f=(type,freq,gain,q)=>{const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=freq;if(gain)n.gain.value=gain;if(q)n.Q.value=q;return n};
+    const chain=[
+      f("highpass",90,0,.7),        // remove rumble, handling and wind noise
+      f("peaking",280,-2.5,1),      // reduce muddy low-mids
+      f("peaking",3200,3,1.1),      // presence for clear consonants
+      f("highshelf",9000,1.5)       // light air
+    ];
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-24;comp.knee.value=18;comp.ratio.value=3;comp.attack.value=.006;comp.release.value=.22;
+    const out=ctx.createGain();out.gain.value=1.1;
+    const dest=ctx.createMediaStreamDestination();
+    let prev=src;[...chain,comp,out].forEach(n=>{prev.connect(n);prev=n});
+    out.connect(dest);out.connect(analyser);
+    recStream=dest.stream;
+  }else{src.connect(analyser)}
+  const mime=pickMime();
+  try{rec=new MediaRecorder(recStream,{mimeType:mime||undefined,audioBitsPerSecond:+el.q.value})}
+  catch(e){rec=new MediaRecorder(recStream)}
+  chunks=[];discard=false;acc=0;sid=Date.now();idx=0;marks=[];lastClip=0;silentSince=0;limitHit=false;$("marks").textContent="";
+  rec.ondataavailable=e=>{
+    if(!e.data||!e.data.size)return;
+    chunks.push(e.data);
+    const n=idx++;
+    cPut({k:sid+":"+String(n).padStart(6,"0"),sid,n,t:Date.now(),type:rec.mimeType||e.data.type,blob:e.data}); // crash-safe autosave
   };
+  rec.onstop=finish;
+  const cd=+$("cd").value;
+  if(cd){
+    state="counting";setUI();draw();
+    const ok=await countdown(cd);
+    if(!ok){teardown();state="idle";setUI();return}
+  }
+  rec.start(1000);
+  t0=performance.now();state="recording";setUI();if(!cd)draw();
+  if(navigator.wakeLock){navigator.wakeLock.request("screen").catch(()=>{})}
+}
 
-  /* ---------- Bluetooth LE (Current Time Service 0x1805 / 0x2A2B) ---------- */
-  function ctsBytes() {
-    var d = new Date(now()), b = new DataView(new ArrayBuffer(10));
-    b.setUint16(0, d.getFullYear(), true);
-    b.setUint8(2, d.getMonth() + 1); b.setUint8(3, d.getDate());
-    b.setUint8(4, d.getHours()); b.setUint8(5, d.getMinutes()); b.setUint8(6, d.getSeconds());
-    b.setUint8(7, d.getDay() === 0 ? 7 : d.getDay());
-    b.setUint8(8, Math.floor(d.getMilliseconds() * 256 / 1000));
-    b.setUint8(9, 1);
-    return b.buffer;
-  }
-  function uuid(s) {
-    s = String(s || '').trim().toLowerCase();
-    if (!s) return null;
-    return /^(0x)?[0-9a-f]{4}$/.test(s) ? parseInt(s.replace('0x', ''), 16) : s;
-  }
-  function payload() {
-    var f = $('uFmt').value, t = now(), d = new Date(t), b;
-    if (f === 'u32') { b = new DataView(new ArrayBuffer(4)); b.setUint32(0, Math.floor(t / 1000), true); return b.buffer; }
-    if (f === 'u64') { b = new DataView(new ArrayBuffer(8)); b.setBigUint64(0, BigInt(Math.round(t)), true); return b.buffer; }
-    if (f === 'iso') return new TextEncoder().encode(d.toISOString()).buffer;
-    if (f === 'dt') {
-      b = new DataView(new ArrayBuffer(7)); b.setUint16(0, d.getFullYear(), true);
-      b.setUint8(2, d.getMonth() + 1); b.setUint8(3, d.getDate()); b.setUint8(4, d.getHours()); b.setUint8(5, d.getMinutes()); b.setUint8(6, d.getSeconds());
-      return b.buffer;
-    }
-    return ctsBytes();
-  }
-  function limit(pr, ms) {
-    return Promise.race([pr, new Promise(function (_, no) { setTimeout(function () { no(new DOMException('Connection timed out', 'NetworkError')); }, ms); })]);
-  }
-  $('bBle').onclick = function () { run(false); };
-  $('bBleRe').onclick = function () { run(true); };
-  async function run(reuse) {
-    if (!navigator.bluetooth) return say('stBle', 'Web Bluetooth needs Chrome or Edge on Android or Windows, over HTTPS or localhost.', 'er');
-    try {
-      if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) {
-        return say('stBle', 'No Bluetooth adapter is available or Bluetooth is off. Turn it on (on Android also turn on Location and allow Nearby devices for Chrome), then try again.', 'er');
-      }
-      var cs = uuid($('uSvc').value), opt = ['current_time'];
-      if (cs) opt.push(cs);
-      if (reuse) {
-        if (!navigator.bluetooth.getDevices) throw new Error('This browser cannot reconnect without scanning. Use Pair device.');
-        say('stBle', 'Looking for the last device…');
-        var known = await navigator.bluetooth.getDevices(), id = store('ts-dev');
-        bleDev = known.filter(function (d) { return d.id === id; })[0] || known[0];
-        if (!bleDev) throw new Error('No remembered device yet. Use Pair device once first.');
-      } else {
-        var nm = $('uName').value.trim();
-        say('stBle', 'Scanning… the list can take 10 to 30 seconds to fill. Pick your device when it appears.');
-        bleDev = await navigator.bluetooth.requestDevice(nm ? { filters: [{ namePrefix: nm }], optionalServices: opt } : { acceptAllDevices: true, optionalServices: opt });
-      }
-      store('ts-dev', bleDev.id);
-      bleDev.addEventListener('gattserverdisconnected', function () { bleChar = null; $('bBleSend').disabled = true; say('stBle', 'Disconnected from ' + (bleDev.name || 'device')); log('BLE disconnected'); });
-      var srv = null;
-      for (var a = 1; a <= 3 && !srv; a++) {
-        try { say('stBle', 'Connecting to ' + (bleDev.name || 'device') + ' (attempt ' + a + ' of 3)…'); srv = await limit(bleDev.gatt.connect(), 12000); }
-        catch (ce) {
-          log('BLE connect attempt ' + a + ' failed: ' + ce.message, 'er');
-          if (a === 3) throw ce;
-          try { bleDev.gatt.disconnect(); } catch (x) {}
-          await new Promise(function (r) { setTimeout(r, 1000 * a); });
-        }
-      }
-      var cc = uuid($('uChr').value), svc;
-      try { var all = await srv.getPrimaryServices(); log('Services visible: ' + (all.map(function (s) { return s.uuid; }).join(', ') || 'none')); } catch (x) {}
-      if (cs && cc) { svc = await srv.getPrimaryService(cs); bleChar = await svc.getCharacteristic(cc); }
-      else { svc = await srv.getPrimaryService('current_time'); bleChar = await svc.getCharacteristic('current_time'); }
-      $('bBleSend').disabled = false;
-      say('stBle', 'Paired with ' + (bleDev.name || 'device'), 'ok'); log('BLE paired: ' + (bleDev.name || bleDev.id), 'ok');
-    } catch (e) {
-      bleChar = null;
-      var msg = e.message || 'Pairing failed.';
-      if (/cancel/i.test(msg)) msg = 'No device was chosen. If the list was empty or slow, wake the device, put it in pairing mode, disconnect it from its own phone app, and keep it within a metre. Typing the start of its name above also narrows the list.';
-      else if (/Service/i.test(msg)) msg = 'The device connected but does not offer that service. It has no Current Time service (0x1805) unless you entered its own service and characteristic IDs under "Device without Current Time service".';
-      else if (e.name === 'SecurityError' || e.name === 'NotAllowedError') msg = 'Bluetooth permission was denied. Allow Bluetooth and Nearby devices for this browser and site, then retry.';
-      else if (e.name === 'NetworkError') msg = 'Could not connect after 3 attempts. Disconnect the device from any phone or app that holds it, remove it from your system Bluetooth list, wake it, keep it within a metre, then pair again.';
-      say('stBle', msg, 'er');
-      log('BLE: ' + e.message, 'er');
-    }
-  }
-  async function sendBle(quiet) {
-    if (!bleChar) return;
-    try {
-      var buf = payload(), pr = bleChar.properties;
-      if (!pr.write && pr.writeWithoutResponse && bleChar.writeValueWithoutResponse) await bleChar.writeValueWithoutResponse(buf);
-      else if (bleChar.writeValueWithResponse) await bleChar.writeValueWithResponse(buf);
-      else await bleChar.writeValue(buf);
-      if (!quiet) say('stBle', 'Time sent to ' + (bleDev.name || 'device'), 'ok');
-      log('BLE time written', 'ok');
-    } catch (e) { say('stBle', 'Write failed: ' + e.message, 'er'); log('BLE write: ' + e.message, 'er'); }
-  }
-  $('bBleSend').onclick = async function () { if (!synced) await sync(); sendBle(); };
+function togglePause(){
+  if(state==="recording"){rec.pause();acc+=performance.now()-t0;state="paused"}
+  else if(state==="paused"){rec.resume();t0=performance.now();state="recording"}
+  setUI();
+}
 
-  /* ---------- Windows helper ---------- */
-  function base() { return $('hUrl').value.trim().replace(/\/+$/, ''); }
-  // Public HTTPS pages (GitHub Pages) calling localhost: declare the target so Chrome's local-network check can prompt.
-  async function hfetch(path, init) {
-    init = init || {};
-    try { return await fetch(base() + path, Object.assign({ targetAddressSpace: 'loopback' }, init)); }
-    catch (e) { return fetch(base() + path, init); }
-  }
-  $('hUrl').value = store('ts-helper') || $('hUrl').value;
-  $('hUrl').onchange = function () { store('ts-helper', $('hUrl').value.trim()); };
-  $('bWin').onclick = async function () {
-    if (!synced && !(await sync())) return say('stWin', 'Sync network time first.', 'er');
-    try {
-      try { await hfetch('/ping', { cache: 'no-store' }); }
-      catch (e) {
-        var m = 'Cannot reach the helper at ' + base() + '. Start it as administrator on this PC (node timesync-helper.js), use this page on that same PC, and allow Local network access for this site if the browser asked.';
-        say('stWin', m, 'er'); log('Helper unreachable (' + e.name + ')', 'er'); return;
-      }
-      var r = await hfetch('/settime', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ iso: new Date(now()).toISOString() }) });
-      var j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'Failed');
-      say('stWin', 'Windows clock updated', 'ok'); log('SetSystemTime done', 'ok');
-    } catch (e) {
-      say('stWin', 'Helper replied with an error: ' + e.message + (/administrator/i.test(e.message) ? '' : ' (restart the helper as administrator if this is a permission error)'), 'er'); log('Helper: ' + e.message, 'er');
-    }
-  };
-  $('bHelp').onclick = function () {
-    var u = URL.createObjectURL(new Blob([$('helperSrc').textContent], { type: 'text/javascript' })), a = document.createElement('a');
-    a.href = u; a.download = 'timesync-helper.js'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
-    say('stWin', 'Run it as administrator: node timesync-helper.js');
-  };
+function stop(d){
+  if(state==="idle")return;
+  discard=!!d;acc=elapsed();
+  if(rec.state!=="inactive")rec.stop();
+}
 
-  sync();
+async function finish(){
+  cancelAnimationFrame(raf);
+  const dur=acc,s=sid,mk=marks.slice(),hit=limitHit,parts=chunks,drop=discard;
+  const type0=rec.mimeType||(parts[0]&&parts[0].type)||"audio/webm";
+  limitHit=false;
+  stream.getTracks().forEach(t=>t.stop());
+  if(ctx)ctx.close().catch(()=>{});
+  state="idle";acc=0;setUI();clear();el.time.textContent="00:00.0";el.lvl.style.width="0";$("marks").textContent="";
+  if(drop||!parts.length){cClear(s);return}
+  setStatus("Processing…");
+  let out={blob:new Blob(parts,{type:type0}),type:type0,dur,cut:0,note:""};
+  try{out=await convert(out.blob,type0,dur)}catch(e){out.note="Couldn’t convert, saved original format."}
+  const m=mk.map(x=>Math.max(0,x-out.cut)).filter(x=>x<=out.dur);
+  const item={id:s,name:"Memoir "+new Date(s).toLocaleString(),dur:out.dur,type:out.type,blob:out.blob,size:out.blob.size,marks:m};
+  await dbPut(item);await cClear(s);
+  memory.set(item.id,item);
+  render();
+  if(state==="idle")setStatus(((hit?"Time limit reached. ":"")+out.note+" Saved.").trim());
+}
+
+/* ---------- Visualiser ---------- */
+const g=el.cv.getContext("2d");
+function clear(){g.clearRect(0,0,el.cv.width,el.cv.height);$("clip").hidden=true}
+function draw(){
+  raf=requestAnimationFrame(draw);
+  if(state!=="counting")el.time.textContent=fmt(elapsed());
+  if(!analyser)return;
+  const n=analyser.fftSize,buf=new Uint8Array(n);
+  analyser.getByteTimeDomainData(buf);
+  const W=el.cv.width,H=el.cv.height;
+  g.clearRect(0,0,W,H);
+  g.lineWidth=2;g.strokeStyle=getComputedStyle(root).getPropertyValue("--wave").trim()||"#2563eb";
+  g.beginPath();
+  let peak=0;
+  for(let i=0;i<n;i++){
+    const v=(buf[i]-128)/128;peak=Math.max(peak,Math.abs(v));
+    const x=i/(n-1)*W,y=H/2+v*H/2*.95;
+    i?g.lineTo(x,y):g.moveTo(x,y);
+  }
+  g.stroke();
+  el.lvl.style.width=Math.min(100,peak*140)+"%";
+  el.lvl.classList.toggle("hot",peak>=.95);
+  const now=performance.now();
+  if(peak>=.99)lastClip=now;
+  $("clip").hidden=!lastClip||now-lastClip>2000;
+  if(state==="recording"){
+    if(peak<.012){if(!silentSince)silentSince=now}else silentSince=0;
+    setStatus(silentSince&&now-silentSince>3000?"Silence detected… check your mic":"Recording…");
+    const mx=+$("mx").value;
+    if(mx&&elapsed()>=mx*60000){limitHit=true;stop(false)}
+  }else silentSince=0;
+}
+
+/* ---------- Recordings list ---------- */
+const memory=new Map();
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kb=b=>b>1048576?(b/1048576).toFixed(1)+" MB":Math.round(b/1024)+" KB";
+const urls=new Map();
+
+function render(){
+  const items=[...memory.values()].sort((a,b)=>b.id-a.id);
+  $("empty").style.display=items.length?"none":"block";
+  urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();
+  $("list").innerHTML=items.map(it=>{
+    const u=URL.createObjectURL(it.blob);urls.set(it.id,u);
+    return `<li class="item" data-id="${it.id}">
+      <b>${esc(it.name)}</b>
+      <small>${fmt(it.dur).slice(0,-2)} · ${kb(it.size)} · ${esc(it.type.split(";")[0])}</small>
+      <audio controls preload="metadata" src="${u}"></audio>
+      ${(it.marks&&it.marks.length)?`<div class="acts">${it.marks.map(m=>`<button data-a="seek" data-t="${m}">🔖 ${fmt(m).slice(0,-2)}</button>`).join("")}</div>`:""}
+      <div class="acts">
+        <button data-a="rename">Rename</button>
+        <button data-a="share">Share</button>
+        <a href="${u}" download="${esc(it.name.replace(/[^\w\- ]+/g,"_"))}.${extOf(it.type)}"><button type="button">Download</button></a>
+        <button data-a="del">Delete</button>
+      </div></li>`;
+  }).join("");
+}
+
+$("list").addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;
+  const li=b.closest("li"),id=+li.dataset.id,it=memory.get(id);if(!it)return;
+  const a=b.dataset.a;
+  if(a==="seek"){const au=li.querySelector("audio");au.currentTime=+b.dataset.t/1000;au.play().catch(()=>{});return}
+  if(a==="del"){
+    if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to confirm";setTimeout(()=>{b.dataset.sure="";b.textContent="Delete"},3000);return}
+    memory.delete(id);await dbDel(id);render();
+  }else if(a==="rename"){
+    const inp=document.createElement("input");
+    inp.value=it.name;inp.setAttribute("aria-label","Recording name");
+    inp.style.cssText="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)";
+    const t=li.querySelector("b");t.replaceWith(inp);inp.focus();inp.select();
+    const done=async()=>{it.name=inp.value.trim()||it.name;await dbPut(it);render()};
+    inp.addEventListener("keydown",k=>{if(k.key==="Enter")done()});
+    inp.addEventListener("blur",done);
+  }else if(a==="share"){
+    if(NB){await toNative(it,true);return}
+    const f=new File([it.blob],it.name.replace(/[^\w\- ]+/g,"_")+"."+extOf(it.type),{type:it.type});
+    try{
+      if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:it.name});
+      else showErr("Sharing files isn’t supported here. Use Download instead.");
+    }catch(x){}
+  }
+});
+
+/* ---------- Countdown, markers, convert, recovery ---------- */
+let cdRes=null,cdTimer=0;
+const setStatus=t=>{if(el.status.textContent!==t)el.status.textContent=t};
+function beep(f){
+  try{const o=ctx.createOscillator(),gn=ctx.createGain();gn.gain.value=.08;o.frequency.value=f;o.connect(gn);gn.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.12)}catch(e){}
+}
+function countdown(n){
+  return new Promise(res=>{
+    cdRes=res;let i=n;
+    const tick=()=>{
+      if(i===0){cdRes=null;return res(true)}
+      el.time.textContent=String(i);setStatus("Starting in "+i+"…");beep(i===1?880:660);
+      i--;cdTimer=setTimeout(tick,1000);
+    };
+    tick();
+  });
+}
+function cancelCountdown(){if(cdRes){clearTimeout(cdTimer);const r=cdRes;cdRes=null;r(false)}}
+function teardown(){
+  cancelAnimationFrame(raf);
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(ctx)ctx.close().catch(()=>{});
+  clear();el.time.textContent="00:00.0";el.lvl.style.width="0";
+}
+function addMark(){
+  if(state!=="recording")return;
+  marks.push(elapsed());
+  $("marks").textContent="🔖 "+marks.length+(marks.length>1?" markers":" marker");
+  if(navigator.vibrate)navigator.vibrate(30);
+}
+function trimRange(d,sr){
+  const w=Math.max(1,Math.round(sr*.02));let a=-1,b=-1;
+  for(let i=0;i+w<=d.length;i+=w){
+    let e=0;for(let j=i;j<i+w;j++)e+=d[j]*d[j];
+    if(Math.sqrt(e/w)>=.01){if(a<0)a=i;b=i+w}
+  }
+  if(a<0)return[0,d.length];
+  const pad=Math.round(sr*.2);
+  return[Math.max(0,a-pad),Math.min(d.length,b+pad)];
+}
+function toPcm(d){const p=new Int16Array(d.length);for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));p[i]=x<0?x*32768:x*32767}return p}
+function toWav(d,sr){
+  const p=toPcm(d),n=p.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const ws=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  ws(0,"RIFF");v.setUint32(4,36+n*2,true);ws(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,"data");v.setUint32(40,n*2,true);
+  new Int16Array(buf,44,n).set(p);
+  return new Blob([buf],{type:"audio/wav"});
+}
+function toMp3(d,sr,kbps){
+  const enc=new lamejs.Mp3Encoder(1,sr,kbps),p=toPcm(d),out=[];
+  for(let i=0;i<p.length;i+=1152){const b=enc.encodeBuffer(p.subarray(i,i+1152));if(b.length)out.push(new Uint8Array(b))}
+  const f=enc.flush();if(f.length)out.push(new Uint8Array(f));
+  return new Blob(out,{type:"audio/mpeg"});
+}
+const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error("load"));document.head.appendChild(sc)});
+const loadLame=()=>window.lamejs?Promise.resolve():loadScript("lame.min.js").catch(()=>loadScript("https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"));
+async function convert(blob,type,dur){
+  const f=$("fmt").value,trim=$("trim").checked;
+  let mp3=f==="mp3";
+  const wav=f==="wav"||(trim&&!mp3);
+  if(!mp3&&!wav)return{blob,type,dur,cut:0,note:""};
+  if(dur>30*60000)return{blob,type,dur,cut:0,note:"Too long to convert on this device; saved original format."};
+  const AC=window.AudioContext||window.webkitAudioContext,c=new AC();
+  let buf;
+  try{buf=await c.decodeAudioData(await blob.arrayBuffer())}finally{c.close().catch(()=>{})}
+  const sr=buf.sampleRate,nc=buf.numberOfChannels;
+  let d=buf.getChannelData(0);
+  if(nc>1){const m=new Float32Array(d.length);for(let k=0;k<nc;k++){const x=buf.getChannelData(k);for(let i=0;i<m.length;i++)m[i]+=x[i]/nc}d=m}
+  let s0=0,note=trim?"Silence trimmed. ":"";
+  if(trim){const[r0,r1]=trimRange(d,sr);s0=r0;d=d.subarray(r0,r1)}
+  let out=null;
+  if(mp3){try{await loadLame();out=toMp3(d,sr,Math.round(+el.q.value/1000))}catch(e){note+="MP3 encoder unavailable, saved as WAV."}}
+  if(!out)out=toWav(d,sr);
+  return{blob:out,type:out.type,dur:d.length/sr*1000,cut:s0/sr*1000,note};
+}
+async function recover(){
+  const all=await cAll();if(!all||!all.length)return;
+  const by={};all.forEach(c=>(by[c.sid]=by[c.sid]||[]).push(c));
+  for(const k of Object.keys(by)){
+    const grp=by[k].sort((a,b)=>a.n-b.n);
+    if(Date.now()-Math.max(...grp.map(c=>c.t||0))<15000)continue; // maybe still recording in another tab
+    if(memory.has(+k)){await cClear(+k);continue}
+    const type=grp[0].type||"audio/webm",blob=new Blob(grp.map(c=>c.blob),{type});
+    const item={id:+k,name:"Memoir (recovered) "+new Date(+k).toLocaleString(),dur:grp.length*1000,type,blob,size:blob.size,marks:[]};
+    await dbPut(item);await cClear(+k);memory.set(item.id,item);
+  }
+}
+function updateNote(){
+  const f=$("fmt").value,t=$("trim").checked;
+  $("fmtnote").textContent=(f==="wav"||f==="mp3")?"Converted after you stop (best under 30 min). WAV/MP3 also seek reliably for markers.":t?"Auto-trim saves as WAV.":"";
+}
+["fmt","trim"].forEach(id=>$(id).addEventListener("change",updateNote));
+if(!window.MediaRecorder||!MediaRecorder.isTypeSupported("audio/mp4")){const o=$("fmt").querySelector('[value="m4a"]');o.disabled=true;o.textContent="M4A (not supported here)"}
+updateNote();
+
+/* ---------- Android bridge ---------- */
+const NB=window.MemoirAndroid||null;
+async function toNative(it,share){
+  try{
+    const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(it.blob)});
+    const name=it.name.replace(/[^\w\- ]+/g,"_")+"."+extOf(it.type),mime=it.type.split(";")[0];
+    share?NB.shareFile(name,mime,b64):NB.saveFile(name,mime,b64);
+  }catch(e){showErr("Couldn’t export this recording.")}
+}
+$("list").addEventListener("click",e=>{
+  if(!NB)return;
+  const a=e.target.closest("a[download]");if(!a)return;
+  e.preventDefault();
+  const it=memory.get(+a.closest("li").dataset.id);if(it)toNative(it,false);
+});
+
+/* ---------- Wire up ---------- */
+el.rec.addEventListener("click",()=>{
+  if(state==="idle")start();else if(state==="counting")cancelCountdown();else stop(false);
+});
+$("mark").addEventListener("click",addMark);
+const PROFILES={
+  standard:{ec:1,ns:1,agc:1,q:"128000",note:"Balanced for everyday use."},
+  crisp:{ec:1,ns:1,agc:0,q:"192000",note:"48 kHz mono, rumble filter, clarity EQ and gentle levelling. Best for speech. Use headphones to avoid echo."},
+  accurate:{ec:0,ns:0,agc:0,q:"256000",note:"48 kHz mono with all processing off. Most faithful capture; best in a quiet room."}
+};
+function applyProfile(save){
+  const p=PROFILES[$("prof").value];
+  $("ec").checked=!!p.ec;$("ns").checked=!!p.ns;$("agc").checked=!!p.agc;el.q.value=p.q;
+  $("profnote").textContent=p.note;
+  if(save){try{localStorage.setItem("vr-prof",$("prof").value)}catch(e){}}
+}
+$("prof").addEventListener("change",()=>applyProfile(true));
+try{const sp=localStorage.getItem("vr-prof");if(sp&&PROFILES[sp])$("prof").value=sp}catch(e){}
+applyProfile(false);
+el.pause.addEventListener("click",togglePause);
+$("retry").addEventListener("click",()=>{if(state==="idle")start()});
+$("newtab").addEventListener("click",()=>{try{window.open(location.href,"_blank","noopener")}catch(e){}});
+try{
+  if(navigator.permissions&&navigator.permissions.query){
+    navigator.permissions.query({name:"microphone"}).then(p=>{
+      p.onchange=()=>{if(p.state==="granted"){showErr("");listDevices()}};
+    }).catch(()=>{});
+  }
+}catch(e){}
+el.disc.addEventListener("click",()=>{
+  if(el.disc.dataset.sure!=="1"){el.disc.dataset.sure="1";el.disc.textContent="Confirm?";setTimeout(()=>{el.disc.dataset.sure="";el.disc.textContent="Discard"},3000);return}
+  el.disc.dataset.sure="";el.disc.textContent="Discard";stop(true);
+});
+document.addEventListener("keydown",e=>{
+  const tag=document.activeElement.tagName;
+  if(e.code==="Space"&&!/INPUT|SELECT|BUTTON|AUDIO|TEXTAREA/.test(tag)){e.preventDefault();el.rec.click()}
+  else if(e.code==="KeyM"&&!/INPUT|SELECT|TEXTAREA/.test(tag)&&!e.ctrlKey&&!e.metaKey)addMark();
+});
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener("devicechange",listDevices);
+
+(async()=>{
+  await dbOpen();
+  (await dbAll()||[]).forEach(r=>memory.set(r.id,r));
+  const before=memory.size;
+  await recover();
+  if(memory.size>before)setStatus("Recovered an unfinished recording.");
+  render();listDevices();
+})();
 })();
 </script>
 </body>
