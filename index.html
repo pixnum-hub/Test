@@ -1,582 +1,547 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Memoir – Voice Recorder</title>
-<meta name="application-name" content="Memoir">
-<meta name="apple-mobile-web-app-title" content="Memoir">
-<meta name="description" content="Memoir: a private, in-browser voice recorder.">
+<title>Samnex</title>
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--text:#14161a;--muted:#5d6470;--line:#dde0e6;--accent:#2563eb;--on:#fff;--rec:#dc2626;--wave:#2563eb;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171c;--card:#1f2229;--text:#eceef2;--muted:#9aa2b1;--line:#333843;--accent:#6ea0ff;--on:#0b0d12;--rec:#f87171;--wave:#6ea0ff;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#15171c;--card:#1f2229;--text:#eceef2;--muted:#9aa2b1;--line:#333843;--accent:#6ea0ff;--on:#0b0d12;--rec:#f87171;--wave:#6ea0ff;color-scheme:dark}
-:root[data-theme="oled"]{--bg:#000;--card:#000;--text:#f2f2f2;--muted:#9a9a9a;--line:#262626;--accent:#5eead4;--on:#000;--rec:#ff5c5c;--wave:#5eead4;color-scheme:dark}
-:root[data-theme="hc"]{--bg:#000;--card:#000;--text:#fff;--muted:#fff;--line:#fff;--accent:#ffff00;--on:#000;--rec:#ff4040;--wave:#ffff00;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
+:root{--clk:var(--ac);--bg:#1e1e1e;--pn:#252526;--bd:#3c3c3c;--tx:#d4d4d4;--mu:#8b8b8b;--ac:#4fc1ff;--ok:#6dd58c;--er:#f48771;--bt:#0e639c;--bf:#fff;color-scheme:dark}
+[data-theme=light]{--bg:#f3f3f3;--pn:#fff;--bd:#d0d0d0;--tx:#1f1f1f;--mu:#5d5d5d;--ac:#005fb8;--ok:#116329;--er:#b3261e;--bt:#005fb8;--bf:#fff;color-scheme:light}
+[data-theme=oled]{--bg:#000;--pn:#000;--bd:#2a2a2a;--tx:#e8e8e8;--mu:#808080;--ac:#4fc1ff;--ok:#6dd58c;--er:#f48771;--bt:#0e639c;--bf:#fff}
+[data-theme=hc]{--bg:#000;--pn:#000;--bd:#fff;--tx:#fff;--mu:#fff;--ac:#ffff00;--ok:#00ff00;--er:#ff6b6b;--bt:#ffff00;--bf:#000}
+*{box-sizing:border-box;margin:0}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{min-height:100vh;min-height:100dvh;overflow-x:hidden;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;text-align:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{flex:1;width:100%;padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:0}
+h1{font-size:1.4rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1rem;font-weight:600}
+.sub{color:var(--mu);font-size:.875rem}
+.tcirc{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:20;background:var(--pn);border:2px solid var(--bd)}
+.tcirc svg{width:22px;height:22px;fill:none;stroke:var(--tx);stroke-width:2;stroke-linecap:round}
+.card{width:100%;background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.face{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5vmin;cursor:pointer}
+.clock{display:flex;flex-direction:row;align-items:baseline;justify-content:center;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--clk);font-size:min(18vw,40vh);white-space:nowrap}
+.clock small{font-size:.35em;font-weight:600;color:var(--mu);margin-left:.1em}
+.clock span,.clock i,.clock small{display:flex;align-items:center;font-style:normal}
+.clock small{align-items:flex-end}
+.clock svg{fill:currentColor;overflow:visible;flex:none;margin:0 .03em}
+.clock .off{opacity:.12}
+html[data-font=seg] .clock,html[data-font=dot] .clock{letter-spacing:0;filter:drop-shadow(0 0 .07em currentColor)}
+html[data-font=seg] .clock{transform:skewX(-6deg)}
+html[data-font=black] .clock{font-weight:900}
+html[data-font=light] .clock{font-weight:200;letter-spacing:.01em}
+html[data-font=rounded] .clock{font-family:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Varela Round",system-ui,sans-serif;font-weight:800}
+html[data-font=condensed] .clock{font-family:"Arial Narrow","Roboto Condensed","Helvetica Neue",system-ui,sans-serif;font-stretch:condensed;font-weight:700}
+html[data-font=outline] .clock{-webkit-text-fill-color:transparent;-webkit-text-stroke:max(2px,.03em) currentColor}
+html[data-font=outline] .clock small{-webkit-text-fill-color:currentColor;-webkit-text-stroke:0}
+html[data-font=neon] .clock{font-weight:300;text-shadow:0 0 .08em currentColor,0 0 .25em currentColor}
+html[data-font=neon] .clock small{text-shadow:none}
+select{min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:inherit;font:inherit;text-align:center}
+html[data-color]{--clk:var(--k1)}
+html[data-theme=light][data-color]{--clk:var(--k2)}
+html[data-color=green]{--k1:#39ff14;--k2:#0b7a2e}
+html[data-color=amber]{--k1:#ffb000;--k2:#a85f00}
+html[data-color=orange]{--k1:#ff8a3d;--k2:#c4510a}
+html[data-color=red]{--k1:#ff4d4d;--k2:#c62828}
+html[data-color=pink]{--k1:#ff5fa2;--k2:#c2185b}
+html[data-color=purple]{--k1:#c084fc;--k2:#7b2cbf}
+html[data-color=blue]{--k1:#5c9dff;--k2:#1a4fd0}
+html[data-color=cyan]{--k1:#00e5ff;--k2:#00778a}
+html[data-color=mono]{--k1:#fff;--k2:#111}
+html[data-color=tri]{--k1:#ff5252;--k2:#c62828}
+html[data-color=tri] .clock{filter:none}
+html[data-color=tri] #cm{color:#39ff14}
+html[data-color=tri] #cs{color:#4dc3ff}
+html[data-theme=light][data-color=tri] #cm{color:#0b7a2e}
+html[data-theme=light][data-color=tri] #cs{color:#0b5fb8}
+.sw{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.sw button{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;border:3px solid var(--bd)}
+.sw button[aria-pressed=true]{border-color:var(--tx)}
 [hidden]{display:none!important}
-body{position:relative;margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center}
-main{width:100%;max-width:560px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:16px;flex:1}
-h1{font-size:1.4rem;margin:8px 0 0;text-align:center}
-.sub{color:var(--muted);font-size:.85rem;text-align:center;margin:0}
-.card{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
-:root[data-theme="hc"] .card,:root[data-theme="hc"] button,:root[data-theme="hc"] select{border-width:2px}
-.themes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-button,select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
-button:focus-visible,select:focus-visible,audio:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.themes button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
-canvas{width:100%;height:110px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
-.time{font-size:2.6rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
-.status{color:var(--muted);font-size:.9rem;min-height:1.4em;text-align:center}
-.meter{width:100%;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
-.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s}
-.ctrls{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}
-.rec{width:84px;height:84px;border-radius:50%;padding:0;background:var(--rec);border:4px solid var(--card);box-shadow:0 0 0 3px var(--rec);display:grid;place-items:center;color:#fff;font-size:1.8rem}
-.rec.on{border-radius:22px}
-.rec.on::after{content:"";width:26px;height:26px;background:#fff;border-radius:4px}
-.rec:not(.on)::after{content:"";width:28px;height:28px;background:#fff;border-radius:50%}
-.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;font-size:.9rem}
-.row label{color:var(--muted)}
-.list{width:100%;display:flex;flex-direction:column;gap:12px;padding:0;margin:0;list-style:none}
-.item{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
-.item b{word-break:break-word}
-.item small{color:var(--muted)}
-.item audio{width:100%}
-.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.empty{color:var(--muted);text-align:center;margin:0}
-.err{color:var(--rec);text-align:center;font-weight:600}
-footer{width:100%;text-align:center;padding:20px 16px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
-.tbtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:1.35rem;line-height:1;background:var(--card);border:1px solid var(--line);z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.18)}
-h1{padding:0 56px}
-.clip{color:var(--rec);font-weight:700;font-size:.9rem;text-align:center}
-.meter i.hot{background:var(--rec)}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.panel{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;border:1px solid var(--bd);border-radius:10px;padding:12px}
+.swd{font-size:clamp(2rem,9vmin,3.5rem);font-weight:700;font-variant-numeric:tabular-nums;color:var(--clk);line-height:1.1}
+.list{width:100%;max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;text-align:left}
+.it{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+.it b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.it span{flex:1;color:var(--mu);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it button{min-height:36px;padding:4px 10px}
+#ring{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:24px}
+#ring>div{background:var(--pn);border:2px solid var(--clk);border-radius:14px;padding:24px;max-width:420px;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+#rT{font-size:clamp(2.2rem,12vw,3.5rem);color:var(--clk);font-variant-numeric:tabular-nums}
+.date{color:var(--mu);font-size:clamp(1rem,3.4vmin,2rem)}
+.bar{width:100%;max-width:720px;display:flex;flex-direction:column;align-items:center;gap:10px}
+details{width:100%;max-width:720px}
+summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mu)}
+@media all{
+ html[data-layout=stack] .clock{flex-direction:column;align-items:center;font-size:min(34vw,17vh)}
+ html[data-layout=stack] .clock i{display:none}
+ html[data-layout=stack] .clock small{margin:.15em 0 0;font-size:.3em}
+}
+@media(orientation:landscape) and (max-height:520px){.sub,.stats,details,.tabs,.panel{display:none}main{gap:6px;padding:6px 16px}.clock{font-size:min(17vw,46vh)}}
+html:fullscreen .nofs{display:none}
+html:fullscreen main{padding:0}
+html:fullscreen .clock{font-size:min(19vw,60vh)}
+html[data-layout=stack]:fullscreen .clock{font-size:min(38vw,24vh)}
+.fsctl{display:none;position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:8px;z-index:20;opacity:.8}
+html:fullscreen .fsctl{display:flex}
+.date{color:var(--mu)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.stats div{border:1px solid var(--bd);border-radius:8px;padding:8px 4px}
+.stats b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.stats span{font-size:.75rem;color:var(--mu)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+button,input,select,summary{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--bd);background:var(--pn);cursor:pointer}
+button.p{background:var(--bt);color:var(--bf);border-color:var(--bt);font-weight:600}
+button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input{width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);text-align:center}
+label{display:flex;align-items:center;gap:8px;font-size:.9rem}
+.st{font-size:.875rem;min-height:1.3em}
+.ok{color:var(--ok)}.er{color:var(--er)}
+#log{width:100%;max-height:160px;overflow-y:auto;text-align:left;font:12px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--mu);border:1px solid var(--bd);border-radius:8px;padding:8px}
+footer{width:100%;padding:16px;border-top:1px solid var(--bd);color:var(--mu);font-size:.85rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s}}
 </style>
 </head>
 <body>
-<button id="themeBtn" class="tbtn" type="button" aria-label="Change theme"></button>
+<button id="bTheme" class="tcirc nofs" type="button" aria-label="Change theme" title="Change theme"></button>
 <main>
-  <h1>🎙️ Memoir</h1>
-  <p class="sub">Audio Recorder</p>
+  <header class="nofs">
+    <h1>Samnex</h1>
+    <p class="sub">Accurate network time, synced in your browser</p>
+  </header>
 
-  <section class="card" aria-label="Memoir recorder">
-    <canvas id="wave" width="600" height="110" aria-hidden="true"></canvas>
-    <div class="meter" aria-hidden="true"><i id="lvl"></i></div>
-    <div class="clip" id="clip" hidden>⚠ Clipping: move back or lower the input level</div>
-    <div class="time" id="time" role="timer" aria-live="off">00:00.0</div>
-    <div class="status" id="status" role="status" aria-live="polite">Ready to record</div>
-    <div class="ctrls">
-      <button id="pause" disabled>Pause</button>
-      <button id="rec" class="rec" aria-label="Start recording"></button>
-      <button id="discard" disabled>Discard</button>
-    </div>
-    <div class="row"><button id="mark" disabled>🔖 Mark (M)</button><span class="sub" id="marks"></span></div>
-    <div class="row">
-      <label for="prof">Voice profile</label>
-      <select id="prof">
-        <option value="standard">Standard</option>
-        <option value="crisp" selected>Crisp voice (clean + clear)</option>
-        <option value="accurate">Accurate (raw, no processing)</option>
-      </select>
-    </div>
-    <div class="sub" id="profnote"></div>
-    <div class="row">
-      <label for="dev">Mic</label><select id="dev"><option value="">Default microphone</option></select>
-      <label for="q">Quality</label>
-      <select id="q">
-        <option value="64000">Voice (64 kbps)</option>
-        <option value="128000" selected>Standard (128 kbps)</option>
-        <option value="192000">Clear (192 kbps)</option>
-        <option value="256000">High (256 kbps)</option>
-      </select>
-    </div>
-    <div class="row">
-      <label><input type="checkbox" id="ec" checked> Echo cancel</label>
-      <label><input type="checkbox" id="ns" checked> Noise suppress</label>
-      <label><input type="checkbox" id="agc" checked> Auto gain</label>
-    </div>
-    <div class="row">
-      <label for="fmt">Format</label>
-      <select id="fmt"><option value="auto">Auto (browser default)</option><option value="m4a">M4A</option><option value="wav">WAV (lossless)</option><option value="mp3">MP3</option></select>
-      <label for="cd">Countdown</label>
-      <select id="cd"><option value="0">Off</option><option value="3">3 s</option><option value="5">5 s</option></select>
-    </div>
-    <div class="row">
-      <label for="mx">Auto-stop</label>
-      <select id="mx"><option value="0">Off</option><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select>
-      <label><input type="checkbox" id="trim"> Auto-trim silence</label>
-    </div>
-    <div class="sub" id="fmtnote"></div>
-    <div class="err" id="err" role="alert"></div>
-    <div class="row" id="help" hidden>
-      <button id="retry">Try again</button>
-      <button id="newtab" hidden>Open in new tab</button>
-    </div>
+
+  <section class="face" id="face" aria-label="Synchronized time" title="Tap to toggle full screen">
+    <div class="clock" id="clk" role="timer" aria-live="off"><span id="ch">--</span><i>:</i><span id="cm">--</span><i>:</i><span id="cs">--</span><small id="cms">.---</small></div>
+    <div class="date" id="dt">Not synced yet</div>
   </section>
 
-  <section class="card" aria-label="Recordings">
-    <h2 style="margin:0;font-size:1.1rem">Recordings</h2>
-    <ul class="list" id="list"></ul>
-    <p class="empty" id="empty">No recordings yet.</p>
+  <section class="bar nofs" aria-label="Sync controls">
+    <div class="stats">
+      <div><b id="sOff">–</b><span>Offset</span></div>
+      <div><b id="sRtt">–</b><span>Round trip</span></div>
+      <div><b id="sSrc">–</b><span>Source</span></div>
+    </div>
+    <div class="sw" id="sw" role="group" aria-label="Time color"></div>
+    <div class="row">
+      <button class="p" id="bSync">Sync now</button>
+      <select id="fontSel" aria-label="Time style">
+        <option value="sans">Bold</option>
+        <option value="black">Black</option>
+        <option value="light">Light</option>
+        <option value="rounded">Rounded</option>
+        <option value="condensed">Condensed</option>
+        <option value="outline">Outline</option>
+        <option value="neon">Neon glow</option>
+        <option value="seg">7-segment LED</option>
+        <option value="dot">Dot-matrix LED</option>
+      </select>
+      <select id="layoutSel" aria-label="Time layout">
+        <option value="row">Horizontal</option>
+        <option value="stack">Vertical (stacked)</option>
+      </select>
+      <button id="bFs">Full screen</button>
+      <label><input type="checkbox" id="auto" style="width:auto;min-height:0"> Re-sync every 5 min</label>
+    </div>
+    <div class="st" id="stNet" role="status"></div>
+    <div class="row tabs">
+      <button id="tAl" aria-pressed="false" aria-controls="pAl">Alarm</button>
+      <button id="tSw" aria-pressed="false" aria-controls="pSw">Stopwatch</button>
+    </div>
+
+    <section class="panel" id="pAl" hidden aria-label="Alarm">
+      <div class="row">
+        <input type="time" id="aT" aria-label="Alarm time" style="width:auto">
+        <input id="aL" placeholder="Label (optional)" maxlength="30" aria-label="Alarm label" style="width:auto;flex:1;min-width:140px">
+      </div>
+      <div class="row">
+        <select id="aS" aria-label="Alarm sound"></select>
+        <button id="aP">Preview sound</button>
+        <label><input type="checkbox" id="aD" style="width:auto;min-height:0"> Repeat daily</label>
+        <button class="p" id="aAdd">Add alarm</button>
+      </div>
+      <div class="st" id="aMsg" role="status">Alarms use the synced time. Keep this tab open and the screen on.</div>
+      <div class="list" id="aList"></div>
+    </section>
+
+    <section class="panel" id="pSw" hidden aria-label="Stopwatch">
+      <div class="swd" id="swD">00:00.00</div>
+      <div class="row">
+        <button class="p" id="swGo">Start</button>
+        <button id="swLap" disabled>Lap</button>
+        <button id="swRs">Reset</button>
+        <select id="swS" aria-label="Stopwatch sound">
+          <option value="click">Click sounds</option>
+          <option value="beep">Beep sounds</option>
+          <option value="tick">Click and tick each second</option>
+          <option value="off">Silent</option>
+        </select>
+      </div>
+      <div class="list" id="swL"></div>
+    </section>
   </section>
+
+  <details class="nofs"><summary>Activity log</summary><div id="log" role="log" aria-label="Activity log"></div></details>
 </main>
 
-<footer>© Manik Roy <span id="yr">2026</span>. All Rights Reserved.</footer>
+<div id="ring" hidden role="alertdialog" aria-modal="true" aria-labelledby="rT">
+  <div>
+    <h2 id="rT"></h2>
+    <p id="rS"></p>
+    <div class="row">
+      <button class="p" id="rStop">Stop</button>
+      <button id="rSnz">Snooze 5 min</button>
+    </div>
+  </div>
+</div>
+
+<footer class="nofs">
+  <span>&copy; Manik Roy <span id="yr">2026</span>. All Rights Reserved.</span>
+</footer>
+
+<div class="fsctl"><button id="fsLay" aria-label="Switch between vertical and horizontal time">Vertical</button><button id="fsExit">Exit</button></div>
 
 <script>
-(()=>{
-"use strict";
-const $=id=>document.getElementById(id);
-const root=document.documentElement;
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var offset = 0, synced = false, timer = null;
 
-/* ---------- Theme ---------- */
-const THEMES=[["light","☀️","Light"],["dark","🌙","Dark+"],["oled","⚫","OLED black"],["hc","◐","High contrast"]];
-const tbtn=document.getElementById("themeBtn");
-const curTheme=()=>root.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
-function syncBars(){
-  try{
-    if(!window.MemoirAndroid)return;
-    const c=(getComputedStyle(document.body).backgroundColor.match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);
-    window.MemoirAndroid.setTheme("#"+c.map(v=>v.toString(16).padStart(2,"0")).join(""),(c[0]*.299+c[1]*.587+c[2]*.114)<140);
-  }catch(e){}
-}
-function setTheme(t,save){
-  root.setAttribute("data-theme",t);
-  const m=THEMES.find(x=>x[0]===t)||THEMES[0];
-  tbtn.textContent=m[1];
-  tbtn.title="Theme: "+m[2];
-  tbtn.setAttribute("aria-label","Theme: "+m[2]+". Tap to switch theme");
-  if(save){try{localStorage.setItem("vr-theme",t)}catch(e){}}
-  syncBars();
-}
-tbtn.addEventListener("click",()=>{const i=THEMES.findIndex(x=>x[0]===curTheme());setTheme(THEMES[(i+1)%THEMES.length][0],true)});
-let saved=null;try{saved=localStorage.getItem("vr-theme")}catch(e){}
-setTheme(THEMES.some(x=>x[0]===saved)?saved:curTheme(),false);
-
-/* ---------- Footer year ---------- */
-const yr=$("yr");
-const upd=()=>{yr.textContent=new Date().getFullYear()};
-upd();setInterval(upd,60*60*1000);
-
-/* ---------- IndexedDB storage ---------- */
-let db=null;
-const dbOpen=()=>new Promise(res=>{
-  try{
-    const r=indexedDB.open("voice-recorder",2);
-    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("rec"))d.createObjectStore("rec",{keyPath:"id"});if(!d.objectStoreNames.contains("chunks"))d.createObjectStore("chunks",{keyPath:"k"})};
-    r.onsuccess=()=>{db=r.result;res()};
-    r.onerror=()=>res();
-  }catch(e){res()}
-});
-const dbTx=(mode,fn,store="rec")=>new Promise(res=>{
-  if(!db)return res([]);
-  try{
-    const tx=db.transaction(store,mode),s=tx.objectStore(store),q=fn(s);
-    tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res([]);
-  }catch(e){res([])}
-});
-const dbAll=()=>dbTx("readonly",s=>s.getAll());
-const dbPut=o=>dbTx("readwrite",s=>s.put(o));
-const dbDel=id=>dbTx("readwrite",s=>s.delete(id));
-const cPut=o=>dbTx("readwrite",s=>s.put(o),"chunks");
-const cAll=()=>dbTx("readonly",s=>s.getAll(),"chunks");
-const cClear=sid=>dbTx("readwrite",s=>s.delete(IDBKeyRange.bound(sid+":",sid+":\uffff")),"chunks");
-
-/* ---------- Audio backend (Web Audio + MediaRecorder) ---------- */
-const mimes=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus","audio/webm"];
-const pickMime=()=>{
-  if(!window.MediaRecorder)return "";
-  if($("fmt").value==="m4a"&&MediaRecorder.isTypeSupported("audio/mp4"))return "audio/mp4";
-  return mimes.find(m=>MediaRecorder.isTypeSupported(m))||"";
-};
-const extOf=m=>m.includes("wav")?"wav":m.includes("mpeg")?"mp3":m.includes("mp4")?"m4a":m.includes("ogg")?"ogg":"webm";
-
-let stream,ctx,analyser,rec,chunks=[],state="idle",t0=0,acc=0,raf=0,discard=false,sid=0,idx=0,marks=[],lastClip=0,silentSince=0,limitHit=false;
-const el={rec:$("rec"),pause:$("pause"),disc:$("discard"),time:$("time"),status:$("status"),err:$("err"),
-  lvl:$("lvl"),cv:$("wave"),dev:$("dev"),q:$("q")};
-
-const fmt=ms=>{const s=ms/1000,m=Math.floor(s/60);return String(m).padStart(2,"0")+":"+(s%60).toFixed(1).padStart(4,"0")};
-const elapsed=()=>acc+(state==="recording"?performance.now()-t0:0);
-
-function setUI(){
-  const on=state!=="idle",live=state==="recording"||state==="paused";
-  el.rec.classList.toggle("on",on);
-  el.rec.setAttribute("aria-label",state==="counting"?"Cancel countdown":on?"Stop and save recording":"Start recording");
-  el.pause.disabled=!live;el.disc.disabled=!live;$("mark").disabled=state!=="recording";
-  el.pause.textContent=state==="paused"?"Resume":"Pause";
-  el.status.textContent={idle:"Ready to record",counting:"Get ready…",recording:"Recording…",paused:"Paused"}[state];
-}
-
-async function listDevices(){
-  try{
-    const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput");
-    const cur=el.dev.value;
-    el.dev.innerHTML='<option value="">Default microphone</option>'+
-      ds.filter(d=>d.deviceId&&d.deviceId!=="default").map((d,i)=>
-        `<option value="${d.deviceId}">${(d.label||"Microphone "+(i+1)).replace(/</g,"&lt;")}</option>`).join("");
-    el.dev.value=cur;
-  }catch(e){}
-}
-
-const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
-function showErr(msg,help){
-  el.err.textContent=msg;
-  $("help").hidden=!msg||!help;
-  $("newtab").hidden=!framed;
-}
-function explain(e){
-  const n=e&&e.name;
-  if(n==="NotAllowedError"||n==="SecurityError"){
-    showErr(framed
-      ?"The microphone is blocked here, likely because this page is embedded. Open it in its own browser tab, then allow the microphone."
-      :"Microphone permission was denied. Tap the lock icon in the address bar, set Microphone to Allow, then try again.",true);
-  }else if(n==="NotFoundError"||n==="DevicesNotFoundError"){
-    showErr("No microphone was found. Plug one in or check your device settings.",true);
-  }else if(n==="NotReadableError"||n==="AbortError"){
-    showErr("The microphone is busy or blocked by the system. Close other apps using it (calls, other tabs) and check your OS privacy settings.",true);
-  }else{
-    showErr("Couldn’t open the microphone ("+(n||"unknown error")+").",true);
+  function log(m, c) {
+    var l = $('log'), d = document.createElement('div');
+    d.textContent = new Date().toLocaleTimeString() + '  ' + m;
+    if (c) d.className = c;
+    l.appendChild(d); l.scrollTop = l.scrollHeight;
   }
-}
-async function start(){
-  showErr("");
-  if(!window.isSecureContext){showErr("Microphone access needs a secure page. Open this over https:// or from localhost, not from a local file or plain http.");return}
-  if(!navigator.mediaDevices||!window.MediaRecorder){showErr("Recording isn’t supported in this browser. Try a current Chrome, Safari or Firefox.");return}
-  try{
-    const hq=$("prof").value!=="standard";
-    stream=await navigator.mediaDevices.getUserMedia({audio:{
-      deviceId:el.dev.value?{exact:el.dev.value}:undefined,
-      echoCancellation:$("ec").checked,noiseSuppression:$("ns").checked,autoGainControl:$("agc").checked,
-      ...(hq?{channelCount:1,sampleRate:48000,sampleSize:16,latency:0}:{})}});
-  }catch(e){
-    if(e.name==="OverconstrainedError"){el.dev.value="";showErr("That microphone isn’t available any more. Switched to the default; tap record again.");return}
-    explain(e);
-    return;
-  }
-  listDevices();
-  const AC=window.AudioContext||window.webkitAudioContext;
-  const prof=$("prof").value;
-  try{ctx=prof==="standard"?new AC():new AC({sampleRate:48000,latencyHint:"interactive"})}catch(e){ctx=new AC()}
-  const src=ctx.createMediaStreamSource(stream);
-  analyser=ctx.createAnalyser();analyser.fftSize=1024;
-  let recStream=stream;
-  if(prof==="crisp"){
-    const f=(type,freq,gain,q)=>{const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=freq;if(gain)n.gain.value=gain;if(q)n.Q.value=q;return n};
-    const chain=[
-      f("highpass",90,0,.7),        // remove rumble, handling and wind noise
-      f("peaking",280,-2.5,1),      // reduce muddy low-mids
-      f("peaking",3200,3,1.1),      // presence for clear consonants
-      f("highshelf",9000,1.5)       // light air
-    ];
-    const comp=ctx.createDynamicsCompressor();
-    comp.threshold.value=-24;comp.knee.value=18;comp.ratio.value=3;comp.attack.value=.006;comp.release.value=.22;
-    const out=ctx.createGain();out.gain.value=1.1;
-    const dest=ctx.createMediaStreamDestination();
-    let prev=src;[...chain,comp,out].forEach(n=>{prev.connect(n);prev=n});
-    out.connect(dest);out.connect(analyser);
-    recStream=dest.stream;
-  }else{src.connect(analyser)}
-  const mime=pickMime();
-  try{rec=new MediaRecorder(recStream,{mimeType:mime||undefined,audioBitsPerSecond:+el.q.value})}
-  catch(e){rec=new MediaRecorder(recStream)}
-  chunks=[];discard=false;acc=0;sid=Date.now();idx=0;marks=[];lastClip=0;silentSince=0;limitHit=false;$("marks").textContent="";
-  rec.ondataavailable=e=>{
-    if(!e.data||!e.data.size)return;
-    chunks.push(e.data);
-    const n=idx++;
-    cPut({k:sid+":"+String(n).padStart(6,"0"),sid,n,t:Date.now(),type:rec.mimeType||e.data.type,blob:e.data}); // crash-safe autosave
+  function say(id, m, c) { var e = $(id); e.textContent = m; e.className = 'st ' + (c || ''); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+
+  /* ---------- themes ---------- */
+  var TH = ['light', 'dark', 'oled', 'hc'];
+  var TN = { light: 'Light', dark: 'Dark+', oled: 'OLED black', hc: 'High contrast' };
+  var TI = {
+    light: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    dark: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+    oled: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" style="fill:var(--tx)"/></svg>',
+    hc: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" style="fill:var(--tx)"/></svg>'
   };
-  rec.onstop=finish;
-  const cd=+$("cd").value;
-  if(cd){
-    state="counting";setUI();draw();
-    const ok=await countdown(cd);
-    if(!ok){teardown();state="idle";setUI();return}
+  function theme(t) {
+    if (TH.indexOf(t) < 0) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    var b = $('bTheme');
+    b.innerHTML = TI[t];
+    b.setAttribute('aria-label', 'Theme: ' + TN[t] + '. Tap to change.');
+    b.title = 'Theme: ' + TN[t];
+    store('ts-theme', t);
+    try { if (window.SamnexApp && window.SamnexApp.setTheme) window.SamnexApp.setTheme(t); } catch (e) {}
   }
-  rec.start(1000);
-  t0=performance.now();state="recording";setUI();if(!cd)draw();
-  if(navigator.wakeLock){navigator.wakeLock.request("screen").catch(()=>{})}
-}
+  $('bTheme').onclick = function () { theme(TH[(TH.indexOf(document.documentElement.getAttribute('data-theme')) + 1) % TH.length]); };
+  theme(store('ts-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  $('yr').textContent = new Date().getFullYear();
 
-function togglePause(){
-  if(state==="recording"){rec.pause();acc+=performance.now()-t0;state="paused"}
-  else if(state==="paused"){rec.resume();t0=performance.now();state="recording"}
-  setUI();
-}
-
-function stop(d){
-  if(state==="idle")return;
-  discard=!!d;acc=elapsed();
-  if(rec.state!=="inactive")rec.stop();
-}
-
-async function finish(){
-  cancelAnimationFrame(raf);
-  const dur=acc,s=sid,mk=marks.slice(),hit=limitHit,parts=chunks,drop=discard;
-  const type0=rec.mimeType||(parts[0]&&parts[0].type)||"audio/webm";
-  limitHit=false;
-  stream.getTracks().forEach(t=>t.stop());
-  if(ctx)ctx.close().catch(()=>{});
-  state="idle";acc=0;setUI();clear();el.time.textContent="00:00.0";el.lvl.style.width="0";$("marks").textContent="";
-  if(drop||!parts.length){cClear(s);return}
-  setStatus("Processing…");
-  let out={blob:new Blob(parts,{type:type0}),type:type0,dur,cut:0,note:""};
-  try{out=await convert(out.blob,type0,dur)}catch(e){out.note="Couldn’t convert, saved original format."}
-  const m=mk.map(x=>Math.max(0,x-out.cut)).filter(x=>x<=out.dur);
-  const item={id:s,name:"Memoir "+new Date(s).toLocaleString(),dur:out.dur,type:out.type,blob:out.blob,size:out.blob.size,marks:m};
-  await dbPut(item);await cClear(s);
-  memory.set(item.id,item);
-  render();
-  if(state==="idle")setStatus(((hit?"Time limit reached. ":"")+out.note+" Saved.").trim());
-}
-
-/* ---------- Visualiser ---------- */
-const g=el.cv.getContext("2d");
-function clear(){g.clearRect(0,0,el.cv.width,el.cv.height);$("clip").hidden=true}
-function draw(){
-  raf=requestAnimationFrame(draw);
-  if(state!=="counting")el.time.textContent=fmt(elapsed());
-  if(!analyser)return;
-  const n=analyser.fftSize,buf=new Uint8Array(n);
-  analyser.getByteTimeDomainData(buf);
-  const W=el.cv.width,H=el.cv.height;
-  g.clearRect(0,0,W,H);
-  g.lineWidth=2;g.strokeStyle=getComputedStyle(root).getPropertyValue("--wave").trim()||"#2563eb";
-  g.beginPath();
-  let peak=0;
-  for(let i=0;i<n;i++){
-    const v=(buf[i]-128)/128;peak=Math.max(peak,Math.abs(v));
-    const x=i/(n-1)*W,y=H/2+v*H/2*.95;
-    i?g.lineTo(x,y):g.moveTo(x,y);
+  /* ---------- clock ---------- */
+  function now() { return Date.now() + offset; }
+  function p(n, w) { return String(n).padStart(w || 2, '0'); }
+  /* ---------- time styles ---------- */
+  var mode = 'sans', last = {}, cache = {};
+  var SD = { a: 'M10 2L52 2L57 7L52 12L10 12L5 7Z', b: 'M57 11L62 16L62 41L57 46L52 41L52 16Z', c: 'M57 54L62 59L62 84L57 89L52 84L52 59Z',
+    d: 'M10 88L52 88L57 93L52 98L10 98L5 93Z', e: 'M5 54L10 59L10 84L5 89L0 84L0 59Z', f: 'M5 11L10 16L10 41L5 46L0 41L0 16Z', g: 'M10 45L52 45L57 50L52 55L10 55L5 50Z' };
+  var DIG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' };
+  var DOT = { 0: '01110 10001 10011 10101 11001 10001 01110', 1: '00100 01100 00100 00100 00100 00100 01110', 2: '01110 10001 00001 00010 00100 01000 11111',
+    3: '11111 00010 00100 00010 00001 10001 01110', 4: '00010 00110 01010 10010 11111 00010 00010', 5: '11111 10000 11110 00001 00001 10001 01110',
+    6: '00110 01000 10000 11110 10001 10001 01110', 7: '11111 00001 00010 00100 01000 01000 01000', 8: '01110 10001 10001 01110 10001 10001 01110',
+    9: '01110 10001 10001 01111 00001 00010 01100', '-': '00000 00000 00000 01110 00000 00000 00000' };
+  function svg(w, h, body) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="height:.9em;width:' + (0.9 * w / h).toFixed(3) + 'em" aria-hidden="true">' + body + '</svg>'; }
+  function glyph(c) {
+    var k = mode + c;
+    if (cache[k]) return cache[k];
+    var dot = mode === 'dot', o;
+    if (c === ':') o = dot ? svg(20, 70, '<circle cx="10" cy="25" r="4"/><circle cx="10" cy="45" r="4"/>') : svg(20, 100, '<circle cx="10" cy="32" r="6"/><circle cx="10" cy="68" r="6"/>');
+    else if (c === '.') o = dot ? svg(20, 70, '<circle cx="10" cy="65" r="4"/>') : svg(20, 100, '<circle cx="10" cy="92" r="6"/>');
+    else if (dot) {
+      var rows = DOT[c].split(' '), on = '', off = '';
+      for (var r = 0; r < 7; r++) for (var q = 0; q < 5; q++) {
+        var cir = '<circle cx="' + (5 + 10 * q) + '" cy="' + (5 + 10 * r) + '" r="4"/>';
+        if (rows[r][q] === '1') on += cir; else off += cir;
+      }
+      o = svg(50, 70, '<g class="off">' + off + '</g>' + on);
+    } else {
+      var all = '', lit = '';
+      for (var n in SD) all += SD[n];
+      DIG[c].split('').forEach(function (n) { lit += SD[n]; });
+      o = svg(62, 100, '<path class="off" d="' + all + '"/><path d="' + lit + '"/>');
+    }
+    return (cache[k] = o);
   }
-  g.stroke();
-  el.lvl.style.width=Math.min(100,peak*140)+"%";
-  el.lvl.classList.toggle("hot",peak>=.95);
-  const now=performance.now();
-  if(peak>=.99)lastClip=now;
-  $("clip").hidden=!lastClip||now-lastClip>2000;
-  if(state==="recording"){
-    if(peak<.012){if(!silentSince)silentSince=now}else silentSince=0;
-    setStatus(silentSince&&now-silentSince>3000?"Silence detected… check your mic":"Recording…");
-    const mx=+$("mx").value;
-    if(mx&&elapsed()>=mx*60000){limitHit=true;stop(false)}
-  }else silentSince=0;
-}
-
-/* ---------- Recordings list ---------- */
-const memory=new Map();
-const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const kb=b=>b>1048576?(b/1048576).toFixed(1)+" MB":Math.round(b/1024)+" KB";
-const urls=new Map();
-
-function render(){
-  const items=[...memory.values()].sort((a,b)=>b.id-a.id);
-  $("empty").style.display=items.length?"none":"block";
-  urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();
-  $("list").innerHTML=items.map(it=>{
-    const u=URL.createObjectURL(it.blob);urls.set(it.id,u);
-    return `<li class="item" data-id="${it.id}">
-      <b>${esc(it.name)}</b>
-      <small>${fmt(it.dur).slice(0,-2)} · ${kb(it.size)} · ${esc(it.type.split(";")[0])}</small>
-      <audio controls preload="metadata" src="${u}"></audio>
-      ${(it.marks&&it.marks.length)?`<div class="acts">${it.marks.map(m=>`<button data-a="seek" data-t="${m}">🔖 ${fmt(m).slice(0,-2)}</button>`).join("")}</div>`:""}
-      <div class="acts">
-        <button data-a="rename">Rename</button>
-        <button data-a="share">Share</button>
-        <a href="${u}" download="${esc(it.name.replace(/[^\w\- ]+/g,"_"))}.${extOf(it.type)}"><button type="button">Download</button></a>
-        <button data-a="del">Delete</button>
-      </div></li>`;
-  }).join("");
-}
-
-$("list").addEventListener("click",async e=>{
-  const b=e.target.closest("button[data-a]");if(!b)return;
-  const li=b.closest("li"),id=+li.dataset.id,it=memory.get(id);if(!it)return;
-  const a=b.dataset.a;
-  if(a==="seek"){const au=li.querySelector("audio");au.currentTime=+b.dataset.t/1000;au.play().catch(()=>{});return}
-  if(a==="del"){
-    if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to confirm";setTimeout(()=>{b.dataset.sure="";b.textContent="Delete"},3000);return}
-    memory.delete(id);await dbDel(id);render();
-  }else if(a==="rename"){
-    const inp=document.createElement("input");
-    inp.value=it.name;inp.setAttribute("aria-label","Recording name");
-    inp.style.cssText="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)";
-    const t=li.querySelector("b");t.replaceWith(inp);inp.focus();inp.select();
-    const done=async()=>{it.name=inp.value.trim()||it.name;await dbPut(it);render()};
-    inp.addEventListener("keydown",k=>{if(k.key==="Enter")done()});
-    inp.addEventListener("blur",done);
-  }else if(a==="share"){
-    if(NB){await toNative(it,true);return}
-    const f=new File([it.blob],it.name.replace(/[^\w\- ]+/g,"_")+"."+extOf(it.type),{type:it.type});
-    try{
-      if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:it.name});
-      else showErr("Sharing files isn’t supported here. Use Download instead.");
-    }catch(x){}
+  function led(t) { var o = ''; for (var i = 0; i < t.length; i++) o += glyph(t[i]); return o; }
+  function put(id, t) {
+    if (last[id] === t) return;
+    last[id] = t;
+    if (mode === 'seg' || mode === 'dot') $(id).innerHTML = led(t); else $(id).textContent = t;
   }
-});
-
-/* ---------- Countdown, markers, convert, recovery ---------- */
-let cdRes=null,cdTimer=0;
-const setStatus=t=>{if(el.status.textContent!==t)el.status.textContent=t};
-function beep(f){
-  try{const o=ctx.createOscillator(),gn=ctx.createGain();gn.gain.value=.08;o.frequency.value=f;o.connect(gn);gn.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.12)}catch(e){}
-}
-function countdown(n){
-  return new Promise(res=>{
-    cdRes=res;let i=n;
-    const tick=()=>{
-      if(i===0){cdRes=null;return res(true)}
-      el.time.textContent=String(i);setStatus("Starting in "+i+"…");beep(i===1?880:660);
-      i--;cdTimer=setTimeout(tick,1000);
-    };
-    tick();
+  function setStyle(m) {
+    mode = m; last = {};
+    document.documentElement.setAttribute('data-font', m);
+    $('fontSel').value = m;
+    document.querySelectorAll('.clock i').forEach(function (e) { if (m === 'seg' || m === 'dot') e.innerHTML = led(':'); else e.textContent = ':'; });
+    if (!synced) { put('ch', '--'); put('cm', '--'); put('cs', '--'); put('cms', '.---'); }
+    store('ts-font', m);
+  }
+  var COL = [['accent', 'Theme', 'var(--ac)'], ['green', 'Green', '#39ff14'], ['amber', 'Amber', '#ffb000'], ['orange', 'Orange', '#ff8a3d'], ['red', 'Red', '#ff4d4d'],
+    ['pink', 'Pink', '#ff5fa2'], ['purple', 'Purple', '#c084fc'], ['blue', 'Blue', '#5c9dff'], ['cyan', 'Cyan', '#00e5ff'], ['mono', 'White or black', 'linear-gradient(90deg,#fff 50%,#111 50%)'],
+    ['tri', 'Three colors', 'linear-gradient(90deg,#ff5252 33%,#39ff14 33% 66%,#4dc3ff 66%)']];
+  COL.forEach(function (c) {
+    var b = document.createElement('button');
+    b.dataset.c = c[0]; b.title = c[1]; b.setAttribute('aria-label', c[1] + ' time color'); b.style.background = c[2];
+    b.onclick = function () { setColor(c[0]); };
+    $('sw').appendChild(b);
   });
-}
-function cancelCountdown(){if(cdRes){clearTimeout(cdTimer);const r=cdRes;cdRes=null;r(false)}}
-function teardown(){
-  cancelAnimationFrame(raf);
-  if(stream)stream.getTracks().forEach(t=>t.stop());
-  if(ctx)ctx.close().catch(()=>{});
-  clear();el.time.textContent="00:00.0";el.lvl.style.width="0";
-}
-function addMark(){
-  if(state!=="recording")return;
-  marks.push(elapsed());
-  $("marks").textContent="🔖 "+marks.length+(marks.length>1?" markers":" marker");
-  if(navigator.vibrate)navigator.vibrate(30);
-}
-function trimRange(d,sr){
-  const w=Math.max(1,Math.round(sr*.02));let a=-1,b=-1;
-  for(let i=0;i+w<=d.length;i+=w){
-    let e=0;for(let j=i;j<i+w;j++)e+=d[j]*d[j];
-    if(Math.sqrt(e/w)>=.01){if(a<0)a=i;b=i+w}
+  function setColor(c) {
+    if (c === 'accent') document.documentElement.removeAttribute('data-color'); else document.documentElement.setAttribute('data-color', c);
+    document.querySelectorAll('#sw button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.c === c); });
+    store('ts-color', c);
   }
-  if(a<0)return[0,d.length];
-  const pad=Math.round(sr*.2);
-  return[Math.max(0,a-pad),Math.min(d.length,b+pad)];
-}
-function toPcm(d){const p=new Int16Array(d.length);for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));p[i]=x<0?x*32768:x*32767}return p}
-function toWav(d,sr){
-  const p=toPcm(d),n=p.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
-  const ws=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
-  ws(0,"RIFF");v.setUint32(4,36+n*2,true);ws(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
-  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,"data");v.setUint32(40,n*2,true);
-  new Int16Array(buf,44,n).set(p);
-  return new Blob([buf],{type:"audio/wav"});
-}
-function toMp3(d,sr,kbps){
-  const enc=new lamejs.Mp3Encoder(1,sr,kbps),p=toPcm(d),out=[];
-  for(let i=0;i<p.length;i+=1152){const b=enc.encodeBuffer(p.subarray(i,i+1152));if(b.length)out.push(new Uint8Array(b))}
-  const f=enc.flush();if(f.length)out.push(new Uint8Array(f));
-  return new Blob(out,{type:"audio/mpeg"});
-}
-const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error("load"));document.head.appendChild(sc)});
-const loadLame=()=>window.lamejs?Promise.resolve():loadScript("lame.min.js").catch(()=>loadScript("https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"));
-async function convert(blob,type,dur){
-  const f=$("fmt").value,trim=$("trim").checked;
-  let mp3=f==="mp3";
-  const wav=f==="wav"||(trim&&!mp3);
-  if(!mp3&&!wav)return{blob,type,dur,cut:0,note:""};
-  if(dur>30*60000)return{blob,type,dur,cut:0,note:"Too long to convert on this device; saved original format."};
-  const AC=window.AudioContext||window.webkitAudioContext,c=new AC();
-  let buf;
-  try{buf=await c.decodeAudioData(await blob.arrayBuffer())}finally{c.close().catch(()=>{})}
-  const sr=buf.sampleRate,nc=buf.numberOfChannels;
-  let d=buf.getChannelData(0);
-  if(nc>1){const m=new Float32Array(d.length);for(let k=0;k<nc;k++){const x=buf.getChannelData(k);for(let i=0;i<m.length;i++)m[i]+=x[i]/nc}d=m}
-  let s0=0,note=trim?"Silence trimmed. ":"";
-  if(trim){const[r0,r1]=trimRange(d,sr);s0=r0;d=d.subarray(r0,r1)}
-  let out=null;
-  if(mp3){try{await loadLame();out=toMp3(d,sr,Math.round(+el.q.value/1000))}catch(e){note+="MP3 encoder unavailable, saved as WAV."}}
-  if(!out)out=toWav(d,sr);
-  return{blob:out,type:out.type,dur:d.length/sr*1000,cut:s0/sr*1000,note};
-}
-async function recover(){
-  const all=await cAll();if(!all||!all.length)return;
-  const by={};all.forEach(c=>(by[c.sid]=by[c.sid]||[]).push(c));
-  for(const k of Object.keys(by)){
-    const grp=by[k].sort((a,b)=>a.n-b.n);
-    if(Date.now()-Math.max(...grp.map(c=>c.t||0))<15000)continue; // maybe still recording in another tab
-    if(memory.has(+k)){await cClear(+k);continue}
-    const type=grp[0].type||"audio/webm",blob=new Blob(grp.map(c=>c.blob),{type});
-    const item={id:+k,name:"Memoir (recovered) "+new Date(+k).toLocaleString(),dur:grp.length*1000,type,blob,size:blob.size,marks:[]};
-    await dbPut(item);await cClear(+k);memory.set(item.id,item);
+  setColor(store('ts-color') || 'accent');
+  function setLayout(v, lockIt) {
+    var st = v === 'stack';
+    if (st) document.documentElement.setAttribute('data-layout', 'stack'); else document.documentElement.removeAttribute('data-layout');
+    $('layoutSel').value = st ? 'stack' : 'row';
+    $('fsLay').textContent = st ? 'Horizontal' : 'Vertical';
+    store('ts-layout', st ? 'stack' : 'row');
+    // On phones, full screen can also lock the screen itself to match (Android Chrome).
+    try { if (lockIt && window.SamnexApp && window.SamnexApp.setOrientation) window.SamnexApp.setOrientation(st ? 'portrait' : 'landscape'); } catch (e) {}
+    if (lockIt && document.fullscreenElement && screen.orientation && screen.orientation.lock) screen.orientation.lock(st ? 'portrait' : 'landscape').catch(function () {});
   }
-}
-function updateNote(){
-  const f=$("fmt").value,t=$("trim").checked;
-  $("fmtnote").textContent=(f==="wav"||f==="mp3")?"Converted after you stop (best under 30 min). WAV/MP3 also seek reliably for markers.":t?"Auto-trim saves as WAV.":"";
-}
-["fmt","trim"].forEach(id=>$(id).addEventListener("change",updateNote));
-if(!window.MediaRecorder||!MediaRecorder.isTypeSupported("audio/mp4")){const o=$("fmt").querySelector('[value="m4a"]');o.disabled=true;o.textContent="M4A (not supported here)"}
-updateNote();
+  $('layoutSel').onchange = function () { setLayout($('layoutSel').value); };
+  $('fsLay').onclick = function () { setLayout(document.documentElement.getAttribute('data-layout') === 'stack' ? 'row' : 'stack', true); };
+  $('fsExit').onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); };
+  document.addEventListener('fullscreenchange', function () {
+    if (!document.fullscreenElement) { try { if (window.SamnexApp && window.SamnexApp.setOrientation) window.SamnexApp.setOrientation('auto'); } catch (e) {} }
+    if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch (e) {} }
+  });
+  setLayout(store('ts-layout') || 'row');
+  $('fontSel').onchange = function () { setStyle($('fontSel').value); };
 
-/* ---------- Android bridge ---------- */
-const NB=window.MemoirAndroid||null;
-async function toNative(it,share){
-  try{
-    const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(it.blob)});
-    const name=it.name.replace(/[^\w\- ]+/g,"_")+"."+extOf(it.type),mime=it.type.split(";")[0];
-    share?NB.shareFile(name,mime,b64):NB.saveFile(name,mime,b64);
-  }catch(e){showErr("Couldn’t export this recording.")}
-}
-$("list").addEventListener("click",e=>{
-  if(!NB)return;
-  const a=e.target.closest("a[download]");if(!a)return;
-  e.preventDefault();
-  const it=memory.get(+a.closest("li").dataset.id);if(it)toNative(it,false);
-});
-
-/* ---------- Wire up ---------- */
-el.rec.addEventListener("click",()=>{
-  if(state==="idle")start();else if(state==="counting")cancelCountdown();else stop(false);
-});
-$("mark").addEventListener("click",addMark);
-const PROFILES={
-  standard:{ec:1,ns:1,agc:1,q:"128000",note:"Balanced for everyday use."},
-  crisp:{ec:1,ns:1,agc:0,q:"192000",note:"48 kHz mono, rumble filter, clarity EQ and gentle levelling. Best for speech. Use headphones to avoid echo."},
-  accurate:{ec:0,ns:0,agc:0,q:"256000",note:"48 kHz mono with all processing off. Most faithful capture; best in a quiet room."}
-};
-function applyProfile(save){
-  const p=PROFILES[$("prof").value];
-  $("ec").checked=!!p.ec;$("ns").checked=!!p.ns;$("agc").checked=!!p.agc;el.q.value=p.q;
-  $("profnote").textContent=p.note;
-  if(save){try{localStorage.setItem("vr-prof",$("prof").value)}catch(e){}}
-}
-$("prof").addEventListener("change",()=>applyProfile(true));
-try{const sp=localStorage.getItem("vr-prof");if(sp&&PROFILES[sp])$("prof").value=sp}catch(e){}
-applyProfile(false);
-el.pause.addEventListener("click",togglePause);
-$("retry").addEventListener("click",()=>{if(state==="idle")start()});
-$("newtab").addEventListener("click",()=>{try{window.open(location.href,"_blank","noopener")}catch(e){}});
-try{
-  if(navigator.permissions&&navigator.permissions.query){
-    navigator.permissions.query({name:"microphone"}).then(p=>{
-      p.onchange=()=>{if(p.state==="granted"){showErr("");listDevices()}};
-    }).catch(()=>{});
+  function paint() {
+    if (swRun) swShow();
+    if (synced) {
+      var d = new Date(now());
+      put('ch', p(d.getHours())); put('cm', p(d.getMinutes())); put('cs', p(d.getSeconds())); put('cms', '.' + p(d.getMilliseconds(), 3));
+      $('dt').textContent = d.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + ' (UTC' + tz(d) + ')';
+    }
+    requestAnimationFrame(paint);
   }
-}catch(e){}
-el.disc.addEventListener("click",()=>{
-  if(el.disc.dataset.sure!=="1"){el.disc.dataset.sure="1";el.disc.textContent="Confirm?";setTimeout(()=>{el.disc.dataset.sure="";el.disc.textContent="Discard"},3000);return}
-  el.disc.dataset.sure="";el.disc.textContent="Discard";stop(true);
-});
-document.addEventListener("keydown",e=>{
-  const tag=document.activeElement.tagName;
-  if(e.code==="Space"&&!/INPUT|SELECT|BUTTON|AUDIO|TEXTAREA/.test(tag)){e.preventDefault();el.rec.click()}
-  else if(e.code==="KeyM"&&!/INPUT|SELECT|TEXTAREA/.test(tag)&&!e.ctrlKey&&!e.metaKey)addMark();
-});
-if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener("devicechange",listDevices);
+  function tz(d) { var m = -d.getTimezoneOffset(), s = m < 0 ? '-' : '+'; m = Math.abs(m); return s + p(Math.floor(m / 60)) + ':' + p(m % 60); }
+  requestAnimationFrame(paint);
+  setStyle(store('ts-font') || 'sans');
 
-(async()=>{
-  await dbOpen();
-  (await dbAll()||[]).forEach(r=>memory.set(r.id,r));
-  const before=memory.size;
-  await recover();
-  if(memory.size>before)setStatus("Recovered an unfinished recording.");
-  render();listDevices();
-})();
+  /* ---------- network time (free, no key) ---------- */
+  function iso(s) { s = String(s).replace(/(\.\d{3})\d+/, '$1'); return Date.parse(/Z$/.test(s) ? s : s + 'Z'); }
+  var SRC = [
+    { n: 'Time.Now', u: 'https://time.now/developer/api/timezone/UTC', f: function (j) { return iso(String(j.utc_datetime).replace('+00:00', '')); } },
+    { n: 'timeapi.world', u: 'https://timeapi.world/api/timezone/Etc/UTC', f: function (j) { return iso(String(j.utc_datetime).replace('+00:00', '')); } },
+    { n: 'timeapi.io', u: 'https://timeapi.io/api/time/current/zone?timeZone=UTC', f: function (j) { return iso(j.dateTime); } },
+    { n: 'WorldTimeAPI', u: 'https://worldtimeapi.org/api/timezone/Etc/UTC', f: function (j) { return iso(String(j.utc_datetime).replace('+00:00', '')); } }
+  ];
+  function fetchTimeout(u, ms) {
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms);
+    return fetch(u, { cache: 'no-store', signal: c.signal }).finally(function () { clearTimeout(t); });
+  }
+  async function sample(s) {
+    var best = null;
+    for (var i = 0; i < 3; i++) {
+      var e0 = Date.now(), t0 = performance.now();
+      var r = await fetchTimeout(s.u, 6000);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var srv = s.f(await r.json()), rtt = performance.now() - t0;
+      if (isNaN(srv)) throw new Error('Bad response');
+      var o = srv - e0 - rtt / 2;
+      if (!best || rtt < best.rtt) best = { o: o, rtt: rtt };
+    }
+    return best;
+  }
+  async function sync() {
+    $('bSync').disabled = true; say('stNet', 'Syncing…');
+    for (var i = 0; i < SRC.length; i++) {
+      try {
+        var r = await sample(SRC[i]);
+        offset = r.o; synced = true;
+        $('sOff').textContent = (offset >= 0 ? '+' : '') + Math.round(offset) + ' ms';
+        $('sRtt').textContent = Math.round(r.rtt) + ' ms';
+        $('sSrc').textContent = SRC[i].n;
+        say('stNet', 'Synced at ' + new Date().toLocaleTimeString(), 'ok');
+        log('Synced via ' + SRC[i].n + ', offset ' + Math.round(offset) + ' ms', 'ok');
+        $('bSync').disabled = false; return true;
+      } catch (e) { log(SRC[i].n + ' failed: ' + e.message, 'er'); }
+    }
+    say('stNet', 'All ' + SRC.length + ' time sources failed' + (navigator.onLine ? '. A firewall, VPN, DNS filter or ad blocker may be blocking them; see the log below.' : ': you are offline.'), 'er');
+    $('bSync').disabled = false; return false;
+  }
+  $('bSync').onclick = sync;
+  $('auto').onchange = function () {
+    clearInterval(timer);
+    if ($('auto').checked) timer = setInterval(function () { sync(); }, 300000);
+  };
+
+  /* ---------- sounds (Web Audio, no files) ---------- */
+  var AC = null, bus = null, OUT = null;
+  function ac() {
+    if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); bus = AC.createGain(); bus.connect(AC.destination); OUT = bus; }
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+  function tone(f, t, d, type, v) {
+    var c = ac(), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(OUT); o.start(t); o.stop(t + d + 0.02);
+  }
+  var SND = {
+    digital: { n: 'Digital beeps', len: 1.2, f: function (t) { [0, 0.2, 0.4].forEach(function (o) { tone(2000, t + o, 0.12, 'square', 0.15); }); } },
+    bell: { n: 'Bell', len: 2, f: function (t) { tone(660, t, 1.8, 'sine', 0.35); tone(1320, t, 1.2, 'sine', 0.15); tone(1980, t, 0.6, 'sine', 0.08); } },
+    chime: { n: 'Chime', len: 2, f: function (t) { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.25, 0.9, 'sine', 0.25); }); } },
+    pulse: { n: 'Soft pulse', len: 1, f: function (t) { tone(440, t, 0.4, 'triangle', 0.3); tone(554, t + 0.5, 0.4, 'triangle', 0.3); } },
+    siren: { n: 'Siren', len: 1.6, f: function (t) {
+      var c = ac(), o = c.createOscillator(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(600, t); o.frequency.linearRampToValueAtTime(1100, t + 0.8); o.frequency.linearRampToValueAtTime(600, t + 1.6);
+      g.gain.value = 0.12; o.connect(g); g.connect(OUT); o.start(t); o.stop(t + 1.6);
+    } }
+  };
+  function loop(name) {
+    var s = SND[name] || SND.digital, c = ac(), lg = c.createGain(), next = c.currentTime + 0.05;
+    lg.connect(c.destination);
+    function fill() { OUT = lg; while (next < c.currentTime + 0.6) { s.f(next); next += s.len; } OUT = bus; }
+    fill();
+    var id = setInterval(fill, 200);
+    return function () { clearInterval(id); try { lg.disconnect(); } catch (e) {} };
+  }
+  document.addEventListener('pointerdown', function () { try { ac(); } catch (e) {} }, { once: true });
+
+  /* ---------- alarms ---------- */
+  var alarms = [], stopRing = null, ringing = null;
+  try { alarms = JSON.parse(store('ts-alarms') || '[]'); } catch (e) { alarms = []; }
+  Object.keys(SND).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = SND[k].n; $('aS').appendChild(o); });
+  function saveAl() { store('ts-alarms', JSON.stringify(alarms)); }
+  function hm(d) { return p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function mk(tag, txt, cls) { var e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; }
+  function renderAl() {
+    var l = $('aList'); l.textContent = '';
+    if (!alarms.length) { l.appendChild(mk('span', 'No alarms yet.')); return; }
+    alarms.slice().sort(function (a, b) { return a.t < b.t ? -1 : 1; }).forEach(function (a) {
+      var r = mk('div', null, 'it'), tg = mk('button', a.on ? 'On' : 'Off'), dl = mk('button', 'Delete');
+      tg.setAttribute('aria-pressed', a.on); tg.setAttribute('aria-label', 'Alarm ' + a.t + (a.on ? ' on' : ' off'));
+      tg.onclick = function () { a.on = !a.on; a.last = null; saveAl(); renderAl(); };
+      dl.onclick = function () { alarms.splice(alarms.indexOf(a), 1); saveAl(); renderAl(); };
+      r.appendChild(mk('b', a.t));
+      r.appendChild(mk('span', (a.label || 'Alarm') + ' · ' + (SND[a.sound] || SND.digital).n + (a.daily ? ' · daily' : '')));
+      r.appendChild(tg); r.appendChild(dl); l.appendChild(r);
+    });
+  }
+  $('aAdd').onclick = function () {
+    var t = $('aT').value;
+    if (!t) return say('aMsg', 'Choose an alarm time first.', 'er');
+    ac();
+    alarms.push({ t: t, label: $('aL').value.trim(), sound: $('aS').value, daily: $('aD').checked, on: true, last: null });
+    saveAl(); renderAl(); $('aL').value = '';
+    say('aMsg', 'Alarm set for ' + t + '. Keep this tab open and the screen on.', 'ok');
+  };
+  $('aP').onclick = function () { SND[$('aS').value].f(ac().currentTime + 0.05); };
+  function ring(a) {
+    ringing = a; $('rT').textContent = a.t; $('rS').textContent = a.label || 'Alarm';
+    $('ring').hidden = false; $('rStop').focus();
+    try { ac(); stopRing = loop(a.sound); } catch (e) { log('Sound blocked: ' + e.message, 'er'); }
+    if (navigator.vibrate) navigator.vibrate([500, 250, 500, 250, 500]);
+    log('Alarm ringing: ' + a.t, 'ok');
+  }
+  function endRing() {
+    if (stopRing) stopRing(); stopRing = null; ringing = null; $('ring').hidden = true;
+    if (navigator.vibrate) navigator.vibrate(0);
+  }
+  $('rStop').onclick = endRing;
+  $('rSnz').onclick = function () {
+    var a = ringing; endRing();
+    if (!a) return;
+    alarms.push({ t: hm(new Date(now() + 300000)), label: (a.label || 'Alarm') + ' (snooze)', sound: a.sound, daily: false, on: true, last: null, snooze: true });
+    saveAl(); renderAl();
+  };
+  setInterval(function () {
+    if (ringing) return;
+    var d = new Date(now()), day = d.toDateString(), t = hm(d);
+    alarms.slice().some(function (a) {
+      if (!a.on || a.t !== t || a.last === day) return false;
+      a.last = day; if (!a.daily) a.on = false;
+      if (a.snooze) alarms.splice(alarms.indexOf(a), 1);
+      saveAl(); renderAl(); ring(a); return true;
+    });
+  }, 500);
+  renderAl();
+
+  /* ---------- stopwatch ---------- */
+  var swRun = false, swT0 = 0, swAcc = 0, swTick = -1, laps = [];
+  function swMs() { return swAcc + (swRun ? performance.now() - swT0 : 0); }
+  function fmt(ms) {
+    var c = Math.floor(ms / 10) % 100, s = Math.floor(ms / 1000) % 60, m = Math.floor(ms / 60000) % 60, h = Math.floor(ms / 3600000);
+    return (h ? h + ':' : '') + p(m) + ':' + p(s) + '.' + p(c);
+  }
+  function sfx(kind) {
+    var v = $('swS').value;
+    if (v === 'off') return;
+    var t = ac().currentTime;
+    if (v === 'beep') tone({ start: 880, stop: 440, lap: 660, reset: 330 }[kind] || 660, t, 0.14, 'sine', 0.3);
+    else if (kind === 'tick') tone(1200, t, 0.02, 'square', 0.06);
+    else tone(1500, t, 0.04, 'square', 0.12);
+  }
+  function swShow() {
+    var ms = swMs();
+    $('swD').textContent = fmt(ms);
+    if (swRun && $('swS').value === 'tick') { var sec = Math.floor(ms / 1000); if (sec !== swTick) { swTick = sec; if (sec > 0) sfx('tick'); } }
+  }
+  function renderLaps() {
+    var l = $('swL'); l.textContent = '';
+    laps.forEach(function (x) {
+      var r = mk('div', null, 'it');
+      r.appendChild(mk('b', 'Lap ' + x.n)); r.appendChild(mk('span', 'Split ' + fmt(x.split) + ' · Total ' + fmt(x.total)));
+      l.appendChild(r);
+    });
+  }
+  $('swGo').onclick = function () {
+    if (swRun) { swAcc += performance.now() - swT0; swRun = false; $('swGo').textContent = 'Resume'; $('swLap').disabled = true; sfx('stop'); }
+    else { swT0 = performance.now(); swRun = true; swTick = -1; $('swGo').textContent = 'Stop'; $('swLap').disabled = false; sfx('start'); }
+    swShow();
+  };
+  $('swLap').onclick = function () {
+    var ms = swMs(), prev = laps.length ? laps[0].total : 0;
+    laps.unshift({ n: laps.length + 1, total: ms, split: ms - prev }); renderLaps(); sfx('lap');
+  };
+  $('swRs').onclick = function () {
+    swRun = false; swAcc = 0; laps = []; $('swGo').textContent = 'Start'; $('swLap').disabled = true; renderLaps(); swShow(); sfx('reset');
+  };
+  $('swS').onchange = function () { store('ts-swsound', $('swS').value); sfx('start'); };
+  $('swS').value = store('ts-swsound') || 'click';
+
+  /* ---------- panel tabs ---------- */
+  function tab(id) {
+    [['tAl', 'pAl'], ['tSw', 'pSw']].forEach(function (x) {
+      var on = x[0] === id && $(x[1]).hidden;
+      $(x[1]).hidden = !on; $(x[0]).setAttribute('aria-pressed', on);
+    });
+  }
+  $('tAl').onclick = function () { tab('tAl'); };
+  $('tSw').onclick = function () { tab('tSw'); };
+
+  function fs() {
+    var el = document.documentElement;
+    if (document.fullscreenElement) { document.exitFullscreen(); }
+    else if (el.requestFullscreen) { el.requestFullscreen().catch(function (e) { log('Full screen unavailable: ' + e.message, 'er'); }); }
+    else say('stNet', 'This browser does not support full screen. On iPhone, use Share, then Add to Home Screen.', 'er');
+  }
+  $('bFs').onclick = fs;
+  $('face').onclick = fs;
+
+  sync();
 })();
 </script>
 </body>
